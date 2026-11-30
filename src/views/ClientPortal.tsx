@@ -3,7 +3,7 @@ import { config } from '../config';
 import { JobForm } from '../components/JobForm';
 import { JobMap } from '../components/JobMap';
 import { StepTimeline } from '../components/Steps';
-import { Confirm, Lightbox, Modal, Thumbs } from '../components/ui';
+import { Confirm, Lightbox, Modal, More, Thumbs } from '../components/ui';
 import { deleteJob, getClient, useClients } from '../store';
 import { clientStatus, type Tone } from '../lib/clientStatus';
 import { toast } from '../lib/toast';
@@ -41,43 +41,21 @@ export function ClientPortal({ jobs, clientId }: { jobs: Job[]; clientId: string
     .sort((a, b) => (tab === 'open' ? a.j.date.localeCompare(b.j.date) : b.j.date.localeCompare(a.j.date)));
   const open = mine.find(j => j.id === view);
 
-  const kpis: [string, Tone][] = [
-    [tr('Venter på godkjenning'), 'wait'],
-    [tr('Bekreftet / planlagt'), 'plan'],
-    [tr('Pågår nå'), 'run'],
-    [tr('Utført'), 'done'],
-  ];
-  const kpiCount = (t: Tone) => (t === 'plan' ? count(x => x === 'plan' || x === 'ok') : count(x => x === t));
-
   return (
     <div className="portal">
       <section className="portalhead">
         <div>
-          <span className="muted">{tr('Kundeportal')}</span>
           <h2>{client.name}</h2>
-          <small className="muted">
-            {client.contact} · {client.phone} · {client.email}
-          </small>
+          <span className="muted">{tr('Her ser du bestillingene dine og hvor langt de har kommet.')}</span>
         </div>
         <button className="btn big newbtn" onClick={() => setForm({})}>
           {tr('+ Ny bestilling')}
         </button>
       </section>
 
-      <div className="bp-kpis">
-        {kpis.map(([l, t]) => (
-          <div key={t} className="kpi">
-            <b>{kpiCount(t)}</b>
-            <span>
-              <i className={cx('tone', t)} /> {l}
-            </span>
-          </div>
-        ))}
-      </div>
-
       <section className="card">
         <div className="ptabs" role="tablist">
-          {TABS.map(([k, l, f]) => (
+          {TABS.filter(([k, , f]) => k !== 'no' || count(f) > 0).map(([k, l, f]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
               {tr(l)} <span>{count(f)}</span>
             </button>
@@ -96,13 +74,11 @@ export function ClientPortal({ jobs, clientId }: { jobs: Job[]; clientId: string
                       {j.place ? `, ${j.place}` : ''}
                     </small>
                     <small className="muted">
-                      {relDay(j.date)} {j.time ? `${tr('kl.')} ${j.time}` : ''} · {j.no}
-                      {j.ref ? ` · ref. ${j.ref}` : ''}
+                      {relDay(j.date)} {j.time ? `${tr('kl.')} ${j.time}` : ''}
                     </small>
                   </div>
                   <div className="ostat">
                     <span className={cx('tpill', s.tone)}>{s.label}</span>
-                    <small>{s.tone === 'no' ? 'Se begrunnelse' : s.detail}</small>
                   </div>
                 </button>
               </li>
@@ -171,8 +147,7 @@ function OrderView({ j, onClose, onEdit, onWithdraw, onReorder }: { j: Job; onCl
   const pending = j.request === 'venter';
   return (
     <Modal
-      wide
-      title={`${trd(j.service)} · ${j.no}`}
+      title={trd(j.service)}
       onClose={onClose}
       footer={
         <>
@@ -201,8 +176,7 @@ function OrderView({ j, onClose, onEdit, onWithdraw, onReorder }: { j: Job; onCl
         <b>{s.label}</b>
         <span>{s.detail}</span>
       </div>
-      <div className="formcols">
-        <dl className="kv">
+      <dl className="kv">
           <dt>{tr('Sted')}</dt>
           <dd>
             {j.address}
@@ -213,52 +187,54 @@ function OrderView({ j, onClose, onEdit, onWithdraw, onReorder }: { j: Job; onCl
             {nice(j.date)}
             {j.time ? ` ${tr('kl.')} ${j.time}` : ''}
           </dd>
-          <dt>{tr('Referanse')}</dt>
-          <dd>{j.ref || '–'}</dd>
-          <dt>{tr('Kontakt')}</dt>
-          <dd>
-            {j.contact} {j.phone}
-          </dd>
           {j.note && (
             <>
               <dt>{tr('Beskrivelse')}</dt>
               <dd>{j.note}</dd>
             </>
           )}
-          {j.status === 'ferdig' && (
-            <>
-              <dt>{tr('Masse')}</dt>
-              <dd>
-                {j.massType || '–'} · {fmtAmount(j)}
-              </dd>
-              <dt>{tr('Levert til')}</dt>
-              <dd>{j.disposal || '–'}</dd>
-              <dt>{tr('Kjøreseddel')}</dt>
-              <dd>{j.ticketNo || '–'}</dd>
-            </>
-          )}
-          <dt>{tr('Bestilt')}</dt>
-          <dd>
-            {j.orderedBy === 'kunde' ? tr('Via portalen') : tr('Av {c}', { c: config.company.name })}
-            {j.orderedAt ? `, ${nice(j.orderedAt.slice(0, 10))} ${j.orderedAt.slice(11)}` : ''}
-          </dd>
-        </dl>
-        <div className="locmap portalmap">
-          <JobMap jobs={[j]} selectedId={j.id} onSelect={() => undefined} fitKey={`p${j.id}`} maxFitZoom={15} compact />
-        </div>
+      </dl>
+      <div className="mores">
+        <More title={tr('Flere detaljer')}>
+          <dl className="kv">
+            <dt>{tr('Referanse')}</dt>
+            <dd>{j.ref || '–'}</dd>
+            <dt>{tr('Kontakt')}</dt>
+            <dd>
+              {j.contact} {j.phone}
+            </dd>
+            <dt>{tr('Jobbnr.')}</dt>
+            <dd>{j.no}</dd>
+            {j.status === 'ferdig' && (
+              <>
+                <dt>{tr('Masse')}</dt>
+                <dd>
+                  {trd(j.massType) || '–'} · {fmtAmount(j)}
+                </dd>
+                <dt>{tr('Levert til')}</dt>
+                <dd>{trd(j.disposal) || '–'}</dd>
+                <dt>{tr('Kjøreseddel')}</dt>
+                <dd>{j.ticketNo || '–'}</dd>
+              </>
+            )}
+          </dl>
+        </More>
+        <More title={tr('Vis i kart')}>
+          <div className="locmap portalmap">
+            <JobMap jobs={[j]} selectedId={j.id} onSelect={() => undefined} fitKey={`p${j.id}`} maxFitZoom={15} compact />
+          </div>
+        </More>
+        {(j.steps.kjoring || j.status === 'ferdig') && (
+          <More title={tr('Fremdrift')}>
+            <StepTimeline j={j} />
+          </More>
+        )}
+        {j.status === 'ferdig' && j.ticketPhotos.length + j.jobPhotos.length > 0 && (
+          <More title={tr('Kjøreseddel og bilder')} hint={String(j.ticketPhotos.length + j.jobPhotos.length)}>
+            <Thumbs job={j} refs={[...j.ticketPhotos, ...j.jobPhotos]} onOpen={setZoom} />
+          </More>
+        )}
       </div>
-      {(j.steps.kjoring || j.status === 'ferdig') && (
-        <>
-          <div className="lab">{tr('Fremdrift')}</div>
-          <StepTimeline j={j} />
-        </>
-      )}
-      {j.status === 'ferdig' && j.ticketPhotos.length + j.jobPhotos.length > 0 && (
-        <>
-          <div className="lab">{tr('Kjøreseddel og bilder')}</div>
-          <Thumbs job={j} refs={[...j.ticketPhotos, ...j.jobPhotos]} onOpen={setZoom} />
-        </>
-      )}
       {zoom && <Lightbox src={zoom} onClose={() => setZoom(null)} />}
     </Modal>
   );

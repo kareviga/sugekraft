@@ -219,3 +219,18 @@ export function Logo({ size = 34 }: { size?: number }) {
   }
   return <img className="logo" src={config.logo} alt="" style={{ height: size }} onError={() => setBad(true)} />;
 }
+
+/** Utvidbar seksjon: tittel alltid synlig, innholdet vises når man trykker. */
+export function More({ title, hint, open, children }: { title: string; hint?: ReactNode; open?: boolean; children: ReactNode }) {
+  // innholdet bygges først når seksjonen åpnes (kart trenger synlig størrelse)
+  const [shown, setShown] = useState(!!open);
+  return (
+    <details className="more" open={open} onToggle={e => setShown(e.currentTarget.open)}>
+      <summary>
+        <span>{title}</span>
+        {hint != null && hint !== '' && <small>{hint}</small>}
+      </summary>
+      {shown && <div className="more-body">{children}</div>}
+    </details>
+  );
+}

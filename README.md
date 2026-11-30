@@ -79,7 +79,7 @@ Demo-innlogginger (settes i `config.ts` under `users`):
 
 | Brukernavn | Rolle | Ser |
 |---|---|---|
-| `kontorbruker` | Kontor | Alt: Hjem, Jobber, Kunder, Bilpark, Rapporter |
+| `kontorbruker` | Kontor | Alt: Jobber, Kunder, Bilpark, Rapporter |
 | `sjåførbruker` | Sjåfør | Egne oppdrag (koblet til sjåfør via `driverId`) |
 | `kundebruker` | Kunde | Kundeportalen for sin kunde (koblet via `clientId`) |
 
@@ -176,7 +176,7 @@ src/lib/auth.ts        demo-innlogging og roller
 src/i18n/              språk: tr()/trd() og engelsk ordbok (en.ts)
 src/views/Clients.tsx  kunderegister (admin)
 src/views/ClientPortal.tsx  kundeportal
-src/views/             Hjem, Jobber (Office), Kunder, Bilpark, Sjåfør, Rapporter (Archive), Kundeportal
+src/views/             Jobber (Office), Kunder, Bilpark, Sjåfør, Rapporter (Archive), Kundeportal
 src/components/        kart (Leaflet + Kartverket), jobbskjema, dialoger
 ```
 

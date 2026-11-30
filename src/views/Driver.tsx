@@ -1,136 +1,62 @@
 import { useState, type ChangeEvent } from 'react';
 import { config } from '../config';
 import { JobMap } from '../components/JobMap';
-import { Checklist, Lightbox, Pill, Thumbs } from '../components/ui';
+import { Checklist, Lightbox, More, Pill, Thumbs } from '../components/ui';
 import { updateJob } from '../store';
 import { PHOTO_PROFILE, shrink } from '../lib/photos';
 import { toast } from '../lib/toast';
-import { cx, dayOffset, driver, fmtCoord, hours, isHaz, isNoMass, mapsUrl, missing, navUrl, num, preferredMapApp, relDay, setPreferredMapApp, vehicle, type MapApp } from '../lib/utils';
-import { nextStep, progress, underway } from '../lib/steps';
+import { cx, driver, fmtCoord, isHaz, isNoMass, mapsUrl, missing, navUrl, preferredMapApp, relDay, setPreferredMapApp, vehicle, type MapApp } from '../lib/utils';
+import { nextStep, underway } from '../lib/steps';
 import { NextStepBar, StepTimeline } from '../components/Steps';
 import type { Job } from '../types';
 import { tr, trd } from '../i18n';
 
-export function Driver({
-  jobs,
-  personId,
-  setPersonId,
-  lockPerson,
-  jobId,
-  setJobId,
-}: {
-  jobs: Job[];
-  personId: string;
-  setPersonId: (id: string) => void;
-  /** Innlogget sjåfør: kan ikke bytte person */
-  lockPerson?: boolean;
-  jobId: string | null;
-  setJobId: (id: string | null) => void;
-}) {
+export function Driver({ jobs, personId, jobId, setJobId }: { jobs: Job[]; personId: string; jobId: string | null; setJobId: (id: string | null) => void }) {
   const j = jobs.find(x => x.id === jobId);
-  return (
-    <div className="driver">
-      {j && j.status !== 'ferdig' ? (
-        <DriverJob j={j} back={() => setJobId(null)} />
-      ) : (
-        <DriverList jobs={jobs} personId={personId} setPersonId={setPersonId} lockPerson={lockPerson} open={setJobId} />
-      )}
-    </div>
-  );
+  return <div className="driver">{j && j.status !== 'ferdig' ? <DriverJob j={j} back={() => setJobId(null)} /> : <DriverList jobs={jobs} personId={personId} open={setJobId} />}</div>;
 }
 
-function DriverList({
-  jobs,
-  personId,
-  setPersonId,
-  lockPerson,
-  open,
-}: {
-  jobs: Job[];
-  personId: string;
-  setPersonId: (id: string) => void;
-  lockPerson?: boolean;
-  open: (id: string) => void;
-}) {
-  const today = dayOffset(0);
+function DriverList({ jobs, personId, open }: { jobs: Job[]; personId: string; open: (id: string) => void }) {
   const mine = jobs
     .filter(j => j.driver === personId && j.status === 'aktiv')
     .sort((a, b) => (underway(a) ? -1 : 0) - (underway(b) ? -1 : 0) || a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
   const me = driver(personId);
-  const doneToday = jobs.filter(j => j.driver === personId && j.status === 'ferdig' && j.closedAt === today).length;
   return (
-    <>
-      <div className="pad drvhead">
-        {lockPerson ? (
-          <div className="hello">
-            <span className="muted">{tr('Innlogget som')}</span>
-            <h2>{me?.name}</h2>
-          </div>
-        ) : (
-        <div className="field">
-          <label htmlFor="d-me">{tr('Jeg er (demo: velg sjåfør)')}</label>
-          <select id="d-me" value={personId} onChange={e => setPersonId(e.target.value)}>
-            {config.drivers.map(d => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        )}
-        <div className="stats">
-          <div>
-            <b>{mine.filter(j => j.date <= today).length}</b>
-            <span>{tr('igjen i dag')}</span>
-          </div>
-          <div>
-            <b>{doneToday}</b>
-            <span>{tr('ferdig i dag')}</span>
-          </div>
-          <div>
-            <b>{mine.filter(j => j.date > today).length}</b>
-            <span>{tr('senere')}</span>
-          </div>
-        </div>
+    <div className="pad">
+      <div className="hello">
+        <h2>{tr('Hei, {n}', { n: me?.name.split(' ')[0] ?? '' })}</h2>
+        <span className="muted">{mine.length ? tr('Du har {n} jobb(er). Trykk på en jobb for å starte.', { n: mine.length }) : tr('Du har ingen jobber nå.')}</span>
       </div>
-      <div className="dmap">
-        <JobMap jobs={mine} onSelect={open} fitKey={`d${personId}`} />
-      </div>
-      <div className="pad">
-        <h2>{tr('Mine jobber')}</h2>
-        {mine.length ? (
-          mine.map(j => {
-            const m = missing(j).length;
-            return (
-              <button key={j.id} className={cx('jobcard', j.status)} onClick={() => open(j.id)}>
-                <span className="spread">
-                  <b>
-                    {j.urgent && <span className="hast">{tr('HAST')}</span>}
-                    {j.customer}
-                  </b>
-                  <Pill status={j.status} />
-                </span>
-                <small>
-                  {trd(j.service)} · {relDay(j.date)}
-                  {j.time && !underway(j) ? ` ${tr('kl.')} ${j.time}` : ''}
-                </small>
-                <small>
-                  {j.address}
-                  {j.place ? `, ${j.place}` : ''}
-                </small>
-                <small className="jcar">{vehicle(j.car) ? `🚚 ${vehicle(j.car)!.name} – ${trd(vehicle(j.car)!.type)} (${vehicle(j.car)!.regNr})` : tr('⚠ Ingen bil valgt – kontakt kontoret')}</small>
-                <small className="jstep">
-                  {underway(j) ? <span className="pill prog">{progress(j)}</span> : null} {tr('Neste')}: <b>{nextStep(j)?.label}</b>
-                </small>
-                {underway(j) && m > 0 && <small className="warntext">{tr('{n} punkter mangler før jobben kan avsluttes', { n: m })}</small>}
-              </button>
-            );
-          })
-        ) : (
-          <p className="empty">{tr('Ingen oppdrag på {n} nå.', { n: me?.name ?? '' })}</p>
-        )}
-      </div>
-    </>
+      {mine.map(j => (
+        <button key={j.id} className={cx('jobcard', j.status)} onClick={() => open(j.id)}>
+          <span className="spread">
+            <b>
+              {j.urgent && <span className="hast">{tr('HAST')}</span>}
+              {j.customer}
+            </b>
+            <Pill status={j.status} />
+          </span>
+          <small>
+            {trd(j.service)} · {relDay(j.date)}
+            {j.time && !underway(j) ? ` ${tr('kl.')} ${j.time}` : ''}
+          </small>
+          <small>
+            {j.address}
+            {j.place ? `, ${j.place}` : ''}
+          </small>
+          <small className="jstep">
+            {tr('Neste')}: <b>{nextStep(j)?.label}</b>
+          </small>
+        </button>
+      ))}
+      {mine.length > 0 && (
+        <More title={tr('Vis jobbene i kart')}>
+          <div className="dmap">
+            <JobMap jobs={mine} onSelect={open} fitKey={`d${personId}`} />
+          </div>
+        </More>
+      )}
+    </div>
   );
 }
 
@@ -176,8 +102,8 @@ function DriverJob({ j, back }: { j: Job; back: () => void }) {
   const miss = missing(j);
   const v = vehicle(j.car);
 
-  const head = (
-    <>
+  return (
+    <div className="pad">
       <button className="back" onClick={back}>
         {tr('‹ Mine jobber')}
       </button>
@@ -187,16 +113,16 @@ function DriverJob({ j, back }: { j: Job; back: () => void }) {
           <Pill status={j.status} />
         </div>
         <small className="muted">
-          {j.no} · {trd(j.service)} · {relDay(j.date)}
+          {trd(j.service)} · {relDay(j.date)}
           {j.time ? ` ${tr('kl.')} ${j.time}` : ''}
+          {v ? ` · ${v.name}` : ''}
         </small>
-        <small className="jcar">{v ? `🚚 ${v.name} – ${trd(v.type)} (${v.regNr})` : tr('⚠ Ingen bil valgt – kontakt kontoret')}</small>
       </div>
       {j.urgent && <p className="alert">{tr('Hasteoppdrag')}</p>}
+      {!v && <p className="alert small">{tr('Ingen bil valgt – kontakt kontoret.')}</p>}
+      {j.note && <p className="notebox">{j.note}</p>}
+
       <div className="locbox">
-        <div className="locmap">
-          <JobMap jobs={[j]} selectedId={j.id} onSelect={() => undefined} fitKey={`loc${j.id}${j.lat}${j.lon}`} maxFitZoom={15} compact />
-        </div>
         <div className="locinfo">
           <b>{j.address}</b>
           {j.place && <span>{j.place}</span>}
@@ -205,84 +131,87 @@ function DriverJob({ j, back }: { j: Job; back: () => void }) {
         <a className="btn big navbtn" href={navUrl(j, app)} target="_blank" rel="noopener noreferrer">
           {tr('➤ Naviger til stedet')}
         </a>
-        <div className="appswitch" role="group" aria-label={tr('Kartapp for navigasjon')}>
-          <button type="button" aria-pressed={app === 'google'} onClick={() => chooseApp('google')}>
-            {tr('Google Maps')}
-          </button>
-          <button type="button" aria-pressed={app === 'apple'} onClick={() => chooseApp('apple')}>
-            {tr('Apple Kart')}
-          </button>
-        </div>
-        <div className="locrow">
-          <a href={mapsUrl(j, app)} target="_blank" rel="noopener noreferrer">
-            {tr('Vis i {app}', { app: appName })}
-          </a>
-          <button
-            type="button"
-            className="link"
-            onClick={() =>
-              navigator.clipboard
-                ?.writeText(fmtCoord(j))
-                .then(() => toast(tr('Koordinatene er kopiert.')))
-                .catch(() => toast(fmtCoord(j)))
-            }
-          >
-            {tr('Kopier koordinater')} ({fmtCoord(j)})
-          </button>
-        </div>
       </div>
-      <dl className="kv">
-        <dt>{tr('Kontakt')}</dt>
-        <dd>
-          {j.contact} {j.phone && <a href={`tel:${j.phone.replace(/\s/g, '')}`}>{j.phone}</a>}
-        </dd>
-        {j.ref && (
-          <>
-            <dt>{tr('Kundens ref.')}</dt>
-            <dd>{j.ref}</dd>
-          </>
-        )}
-        {j.note && (
-          <>
-            <dt>{tr('Beskjed')}</dt>
-            <dd>
-              <b>{j.note}</b>
-            </dd>
-          </>
-        )}
-      </dl>
-    </>
-  );
 
-  return (
-    <div className="pad">
-      {head}
-      <hr />
+      <div className="mores">
+        <More title={tr('Kart og navigasjon')} hint={appName}>
+          <div className="locmap">
+            <JobMap jobs={[j]} selectedId={j.id} onSelect={() => undefined} fitKey={`loc${j.id}${j.lat}${j.lon}`} maxFitZoom={15} compact />
+          </div>
+          <div className="appswitch" role="group" aria-label={tr('Kartapp for navigasjon')}>
+            <button type="button" aria-pressed={app === 'google'} onClick={() => chooseApp('google')}>
+              {tr('Google Maps')}
+            </button>
+            <button type="button" aria-pressed={app === 'apple'} onClick={() => chooseApp('apple')}>
+              {tr('Apple Kart')}
+            </button>
+          </div>
+          <div className="locrow">
+            <a href={mapsUrl(j, app)} target="_blank" rel="noopener noreferrer">
+              {tr('Vis i {app}', { app: appName })}
+            </a>
+            <button
+              type="button"
+              className="link"
+              onClick={() =>
+                navigator.clipboard
+                  ?.writeText(fmtCoord(j))
+                  .then(() => toast(tr('Koordinatene er kopiert.')))
+                  .catch(() => toast(fmtCoord(j)))
+              }
+            >
+              {tr('Kopier koordinater')}
+            </button>
+          </div>
+        </More>
+        <More title={tr('Kontakt')} hint={j.contact}>
+          <dl className="kv">
+            <dt>{tr('Kontakt')}</dt>
+            <dd>
+              {j.contact || '–'} {j.phone && <a href={`tel:${j.phone.replace(/\s/g, '')}`}>{j.phone}</a>}
+            </dd>
+            {j.ref && (
+              <>
+                <dt>{tr('Kundens ref.')}</dt>
+                <dd>{j.ref}</dd>
+              </>
+            )}
+            {v && (
+              <>
+                <dt>{tr('Bil')}</dt>
+                <dd>
+                  {v.name} – {trd(v.type)} ({v.regNr})
+                </dd>
+              </>
+            )}
+          </dl>
+        </More>
+      </div>
+
       <h3>{tr('Statuspunkter')}</h3>
       <StepTimeline j={j} interactive onClosed={back} />
       <NextStepBar j={j} onClosed={back} />
-      <hr />
-      <h3>{tr('Dokumentasjon')}</h3>
-      <PhotoField j={j} k="ticketPhotos" label={tr('Bilde av kjøreseddel')} />
-      <div className="field">
-        <label htmlFor="j-ticket">{tr('Kjøreseddelnummer')}</label>
-        <input id="j-ticket" inputMode="numeric" value={j.ticketNo} onChange={e => set({ ticketNo: e.target.value })} />
-      </div>
-      <PhotoField j={j} k="jobPhotos" label={tr('Bilder av jobben')} />
-      <div className="field">
-        <label htmlFor="j-mass">{tr('Type masse')}</label>
-        <select id="j-mass" value={j.massType} onChange={e => set({ massType: e.target.value })}>
-          <option value="">{tr('Velg')}</option>
-          {config.massTypes.map(m => (
-            <option key={m.name} value={m.name}>
-              {trd(m.name)}
-              {m.hazardous ? ' ⚠' : ''}
-            </option>
-          ))}
-        </select>
-      </div>
-      {j.massType && !isNoMass(j) && (
-        <>
+
+      <More title={tr('Dokumentasjon')} hint={miss.length ? tr('{n} mangler', { n: miss.length }) : tr('Alt er fylt ut')} open={underway(j)}>
+        <PhotoField j={j} k="ticketPhotos" label={tr('Bilde av kjøreseddel')} />
+        <div className="field">
+          <label htmlFor="j-ticket">{tr('Kjøreseddelnummer')}</label>
+          <input id="j-ticket" inputMode="numeric" value={j.ticketNo} onChange={e => set({ ticketNo: e.target.value })} />
+        </div>
+        <PhotoField j={j} k="jobPhotos" label={tr('Bilder av jobben')} />
+        <div className="field">
+          <label htmlFor="j-mass">{tr('Type masse')}</label>
+          <select id="j-mass" value={j.massType} onChange={e => set({ massType: e.target.value })}>
+            <option value="">{tr('Velg')}</option>
+            {config.massTypes.map(m => (
+              <option key={m.name} value={m.name}>
+                {trd(m.name)}
+                {m.hazardous ? ' ⚠' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+        {j.massType && !isNoMass(j) && (
           <div className="two keep">
             <div className="field">
               <label htmlFor="j-amount">{tr('Mengde')}</label>
@@ -299,26 +228,19 @@ function DriverJob({ j, back }: { j: Job; back: () => void }) {
               </select>
             </div>
           </div>
-        </>
-      )}
-      {isHaz(j) && (
+        )}
+        {isHaz(j) && (
+          <div className="field">
+            <label htmlFor="j-decl">{tr('Deklarasjonsnummer (Avfallsdeklarering.no)')}</label>
+            <input id="j-decl" inputMode="numeric" value={j.decl} onChange={e => set({ decl: e.target.value })} />
+          </div>
+        )}
         <div className="field">
-          <label htmlFor="j-decl">{tr('Deklarasjonsnummer (Avfallsdeklarering.no)')}</label>
-          <input id="j-decl" inputMode="numeric" value={j.decl} onChange={e => set({ decl: e.target.value })} />
+          <label htmlFor="j-comment">{tr('Kommentar')}</label>
+          <textarea id="j-comment" rows={2} value={j.comment} placeholder={tr('F.eks. ekstra slange, ventetid eller hindringer')} onChange={e => set({ comment: e.target.value })} />
         </div>
-      )}
-      {j.start && j.end && <p className="note">Arbeidstid (fra statuspunktene): {num(hours(j))} timer</p>}
-      <div className="field">
-        <label htmlFor="j-comment">{tr('Kommentar til faktura')}</label>
-        <textarea id="j-comment" rows={2} value={j.comment} placeholder={tr('F.eks. ekstra slange, ventetid eller hindringer')} onChange={e => set({ comment: e.target.value })} />
-      </div>
-      <hr />
-      <Checklist job={j} />
-      {miss.length ? (
-        <p className="alert">{tr('Fyll ut {n} punkt(er) som mangler. Jobben avsluttes med statuspunktet «Ferdig».', { n: miss.length })}</p>
-      ) : (
-        <p className="okline">{tr('Alt er fylt ut. Avslutt med statuspunktet «Ferdig» øverst.')}</p>
-      )}
+        <Checklist job={j} compact />
+      </More>
     </div>
   );
 }

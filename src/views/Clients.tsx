@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { AddressField, JobForm } from '../components/JobForm';
-import { Confirm, Modal, Pill } from '../components/ui';
+import { Confirm, Modal, More, Pill } from '../components/ui';
 import { deleteClient, portalUsers, saveClient, useClients } from '../store';
 import { searchAddress, type AddrHit } from '../lib/geo';
 import { clientStatus } from '../lib/clientStatus';
@@ -27,7 +27,6 @@ export function Clients({ jobs, openJob }: { jobs: Job[]; openJob: (id: string) 
     return {
       all: js,
       req: js.filter(j => j.request === 'venter').length,
-      open: js.filter(j => !j.request && j.status !== 'ferdig').length,
     };
   };
   const list = clients
@@ -42,25 +41,17 @@ export function Clients({ jobs, openJob }: { jobs: Job[]; openJob: (id: string) 
           <button className="btn" onClick={() => setEdit({})}>
             {tr('+ Ny kunde')}
           </button>
-          <input className="sel-in" type="search" placeholder={tr('Søk navn, org.nr, kontakt …')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Søk i kunder')} />
-          <small className="muted">{tr('{n} kunder i registeret', { n: clients.length })}</small>
+          <input className="sel-in" type="search" placeholder={tr('Søk …')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Søk i kunder')} />
         </div>
         {list.map(k => {
           const s = stats(k.id);
-          const portal = portalUsers(k.id).length > 0;
           return (
             <button key={k.id} className={cx('row', k.id === sel && 'sel')} onClick={() => setSel(k.id)}>
               <span className="top">
                 <span>{k.name}</span>
                 {s.req > 0 && <span className="pill wait">{tr('{n} ny bestilling', { n: s.req })}</span>}
               </span>
-              <small>
-                {k.contact} · {k.place || '–'}
-              </small>
-              <small className="meta">
-                <span>{tr('{n} åpne', { n: s.open })}</span>
-                {portal && <span className="carchip">{tr('Portal')}</span>}
-              </small>
+              <small>{k.place || '–'}</small>
             </button>
           );
         })}
@@ -69,7 +60,7 @@ export function Clients({ jobs, openJob }: { jobs: Job[]; openJob: (id: string) 
 
       <section className="kdetail">
         {c ? (
-          <ClientDetail c={c} jobs={stats(c.id).all} onEdit={() => setEdit({ c })} onOrder={() => setOrder(c)} onDelete={() => setDel(c)} openJob={openJob} />
+          <ClientDetail c={c} jobs={stats(c.id).all} onEdit={() => setEdit({ c })} onOrder={() => setOrder(c)} openJob={openJob} />
         ) : (
           <p className="empty">{tr('Velg en kunde i listen.')}</p>
         )}
@@ -79,6 +70,10 @@ export function Clients({ jobs, openJob }: { jobs: Job[]; openJob: (id: string) 
         <ClientForm
           c={edit.c}
           onClose={() => setEdit(null)}
+          onDelete={() => {
+            setDel(edit.c!);
+            setEdit(null);
+          }}
           onSaved={k => {
             setEdit(null);
             setSel(k.id);
@@ -114,112 +109,78 @@ export function Clients({ jobs, openJob }: { jobs: Job[]; openJob: (id: string) 
   );
 }
 
-function ClientDetail({
-  c,
-  jobs,
-  onEdit,
-  onOrder,
-  onDelete,
-  openJob,
-}: {
-  c: Client;
-  jobs: Job[];
-  onEdit: () => void;
-  onOrder: () => void;
-  onDelete: () => void;
-  openJob: (id: string) => void;
-}) {
+function ClientDetail({ c, jobs, onEdit, onOrder, openJob }: { c: Client; jobs: Job[]; onEdit: () => void; onOrder: () => void; openJob: (id: string) => void }) {
   const users = portalUsers(c.id);
   const sorted = [...jobs].sort((a, b) => b.date.localeCompare(a.date));
   return (
     <div className="card kcard">
       <div className="spread">
-        <div>
-          <h2>{c.name}</h2>
-          <small className="muted">{c.orgNr ? `${tr('Org.nr')} ${c.orgNr}` : tr('Org.nr ikke registrert')}</small>
-        </div>
+        <h2>{c.name}</h2>
         <div className="btnrow">
           <button className="btn alt" onClick={onEdit}>
             {tr('Rediger')}
           </button>
           <button className="btn" onClick={onOrder}>
-            {tr('+ Nytt oppdrag')}
+            {tr('+ Ny jobb')}
           </button>
         </div>
       </div>
       <dl className="kv">
         <dt>{tr('Kontakt')}</dt>
-        <dd>{c.contact || '–'}</dd>
-        <dt>{tr('Telefon')}</dt>
-        <dd>{c.phone ? <a href={`tel:${c.phone.replace(/\s/g, '')}`}>{c.phone}</a> : '–'}</dd>
-        <dt>{tr('E-post')}</dt>
-        <dd>{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : '–'}</dd>
+        <dd>
+          {c.contact || '–'} {c.phone && <a href={`tel:${c.phone.replace(/\s/g, '')}`}>{c.phone}</a>}
+        </dd>
         <dt>{tr('Adresse')}</dt>
         <dd>
           {c.address || '–'}
           {c.place ? `, ${c.place}` : ''}
         </dd>
-        {c.note && (
-          <>
-            <dt>{tr('Merknad')}</dt>
-            <dd>{c.note}</dd>
-          </>
-        )}
-        <dt>{tr('Kundeportal')}</dt>
-        <dd>
-          {users.length ? (
-            users.map(u => (
-              <span key={u} className="okline">
-                {tr('✓ Innlogging:')} {u}
-              </span>
-            ))
-          ) : (
-            <span className="muted">{tr('Ingen innlogging ennå (settes opp senere)')}</span>
-          )}
-        </dd>
       </dl>
+      <More title={tr('Flere detaljer')}>
+        <dl className="kv">
+          <dt>{tr('E-post')}</dt>
+          <dd>{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : '–'}</dd>
+          <dt>{tr('Org.nr')}</dt>
+          <dd>{c.orgNr || '–'}</dd>
+          {c.note && (
+            <>
+              <dt>{tr('Merknad')}</dt>
+              <dd>{c.note}</dd>
+            </>
+          )}
+          <dt>{tr('Kundeportal')}</dt>
+          <dd>{users.length ? <span className="okline">{tr('✓ Innlogging:')} {users.join(', ')}</span> : <span className="muted">{tr('Ingen innlogging ennå')}</span>}</dd>
+        </dl>
+      </More>
 
-      <h3>{tr('Oppdrag og bestillinger')} ({jobs.length})</h3>
+      <h3>{tr('Jobber')}</h3>
       {sorted.length ? (
-        <table className="ktable">
-          <thead>
-            <tr>
-              <th>{tr('Jobb')}</th>
-              <th>{tr('Dato')}</th>
-              <th>{tr('Oppdrag')}</th>
-              <th>{tr('Sted')}</th>
-              <th>{tr('Status')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map(j => {
-              const s = clientStatus(j);
-              return (
-                <tr key={j.id} onClick={() => !j.request && openJob(j.id)} className={j.request ? 'noclick' : ''}>
-                  <td className="nw">{j.no}</td>
-                  <td className="nw">{j.status === 'ferdig' ? nice(j.date) : relDay(j.date)}</td>
-                  <td>
-                    {trd(j.service)}
-                    {j.orderedBy === 'kunde' && <small className="muted">{' '}{tr('· via portal')}</small>}
-                  </td>
-                  <td>{j.address}</td>
-                  <td>{j.request ? <span className={cx('tpill', s.tone)}>{s.label}</span> : <Pill status={j.status} />}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <ul className="klist2">
+          {sorted.map(j => {
+            const s = clientStatus(j);
+            return (
+              <li key={j.id}>
+                <button className="row" onClick={() => openJob(j.id)}>
+                  <span className="top">
+                    <span>{trd(j.service)}</span>
+                    {j.request ? <span className={cx('tpill', s.tone)}>{s.label}</span> : <Pill status={j.status} />}
+                  </span>
+                  <small>
+                    {j.address} · {j.status === 'ferdig' ? nice(j.date) : relDay(j.date)}
+                  </small>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       ) : (
-        <p className="note">{tr('Ingen oppdrag ennå.')}</p>
+        <p className="note">{tr('Ingen jobber ennå.')}</p>
       )}
-      <button className="link warnlink" onClick={onDelete} style={{ alignSelf: 'flex-start' }}>
-        {tr('Slett kunde')}
-      </button>
     </div>
   );
 }
 
-function ClientForm({ c, onClose, onSaved }: { c?: Client; onClose: () => void; onSaved: (c: Client) => void }) {
+function ClientForm({ c, onClose, onSaved, onDelete }: { c?: Client; onClose: () => void; onSaved: (c: Client) => void; onDelete: () => void }) {
   const [v, setV] = useState<Omit<Client, 'id'>>(
     c ?? { name: '', orgNr: '', contact: '', phone: '', email: '', address: '', place: '', lat: null, lon: null, note: '' },
   );
@@ -251,6 +212,11 @@ function ClientForm({ c, onClose, onSaved }: { c?: Client; onClose: () => void; 
       onClose={onClose}
       footer={
         <>
+          {c && (
+            <button type="button" className="link warnlink reopen" onClick={onDelete}>
+              {tr('Slett kunde')}
+            </button>
+          )}
           <button type="button" className="btn alt" onClick={onClose}>
             {tr('Avbryt')}
           </button>
