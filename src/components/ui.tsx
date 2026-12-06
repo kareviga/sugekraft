@@ -3,12 +3,34 @@ import { createPortal } from 'react-dom';
 import { config } from '../config';
 import { onToast, type ToastAction } from '../lib/toast';
 import { photoSrc } from '../lib/photos';
-import { requirements } from '../lib/utils';
+import { stage, STAGE_LABEL } from '../lib/steps';
 import { STATUS_LABEL, type Job, type Status } from '../types';
 import { tr } from '../i18n';
 
 export function Pill({ status }: { status: Status }) {
   return <span className={`pill ${status}`}>{tr(STATUS_LABEL[status])}</span>;
+}
+
+/** Hvor langt jobben har kommet: Ikke fordelt, Planlagt, På vei, På stedet, I tanken, Ferdig */
+export function StagePill({ j }: { j: Job }) {
+  if (j.request === 'venter') return <span className="chip wait">{tr('Ny bestilling')}</span>;
+  const s = stage(j);
+  return <span className={`chip ${s}`}>{tr(STAGE_LABEL[s])}</span>;
+}
+
+/** Runde initialer for en person */
+export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+  const ini = name
+    .split(/\s+/)
+    .map(w => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  return (
+    <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">
+      {ini}
+    </span>
+  );
 }
 
 export function Mark({ status }: { status: Status }) {
@@ -161,43 +183,6 @@ export function Lightbox({ src, onClose }: { src: string; onClose: () => void })
       <img src={src} alt={tr('Forstørret bilde')} />
     </div>,
     document.body,
-  );
-}
-
-/** Dokumentasjonskrav. compact: én linje med det som mangler (kontorets oversikt). */
-export function Checklist({ job, compact }: { job: Job; compact?: boolean }) {
-  const r = requirements(job);
-  const ok = r.filter(x => x[1]).length;
-  const miss = r.filter(x => !x[1]).map(x => x[0]);
-  return (
-    <div className="checkwrap">
-      <div className="lab spread">
-        <span>{tr('Dokumentasjon')}</span>
-        <span>
-          {tr('{a} av {b}', { a: ok, b: r.length })}
-        </span>
-      </div>
-      <div className="bar">
-        <i style={{ width: `${(ok / r.length) * 100}%` }} />
-      </div>
-      {compact ? (
-        miss.length ? (
-          <small className="muted">
-            {tr('Mangler')}: {miss.join(', ')}
-          </small>
-        ) : (
-          <small className="okline">{tr('Alt er fylt ut.')}</small>
-        )
-      ) : (
-        <ul className="check">
-          {r.map(([label, done]) => (
-            <li key={label} className={done ? '' : 'no'}>
-              {label}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 

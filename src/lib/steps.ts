@@ -3,60 +3,95 @@ import { config } from '../config';
 import { tr } from '../i18n';
 
 /*
- * Statuspunkter sjåføren huker av, i fast rekkefølge.
- * «Ankommet deponi» gjelder bare når massene skal deponeres (masse valgt, og ikke «ingen masse»).
- * «Startet arbeid» og «Fullført arbeid» gir arbeidstiden (start/slutt) som brukes i fakturagrunnlaget.
- * «Ferdig» avslutter jobben.
+ * Fremdrift for en jobb, registrert av sjåføren med ett trykk per punkt:
+ *
+ *   På vei  →  På stedet  →  Ferdig her  →  (Levert på mottak)  →  Ferdig
+ *
+ * Ingenting er låst i rekkefølge: sjåføren kan hoppe over punkter, endre tider og angre.
+ * Jobber med masser som skal leveres havner «i tanken» når sjåføren er ferdig på stedet.
+ * Flere jobber kan leveres samlet på mottaket (blandet last) – da lukkes alle samtidig.
+ * Jobber uten masser lukkes med en gang sjåføren er ferdig på stedet.
+ *
+ * «arbeid» og «kjortFra» er fra den gamle, faste rekkefølgen og vises bare for eldre jobber.
  */
 
 export interface StepDef {
   key: StepKey;
   readonly label: string;
-  /** Tekst på knappen når punktet står for tur */
-  readonly action: string;
 }
 
+const def = (key: StepKey, no: string): StepDef => ({
+  key,
+  get label() {
+    return tr(no);
+  },
+});
+
+/** Alle punkter i visningsrekkefølge */
 export const STEPS: StepDef[] = [
-  { key: 'kjoring', get label() { return tr('Startet kjøring'); }, get action() { return tr('Start kjøring'); } },
-  { key: 'ankommet', get label() { return tr('Ankommet sted'); }, get action() { return tr('Ankommet sted'); } },
-  { key: 'arbeid', get label() { return tr('Startet arbeid'); }, get action() { return tr('Start arbeid'); } },
-  { key: 'fullfort', get label() { return tr('Fullført arbeid'); }, get action() { return tr('Fullført arbeid'); } },
-  { key: 'kjortFra', get label() { return tr('Kjørt fra sted'); }, get action() { return tr('Kjørt fra sted'); } },
-  { key: 'deponi', get label() { return tr('Ankommet deponi'); }, get action() { return tr('Ankommet deponi'); } },
-  { key: 'ferdig', get label() { return tr('Ferdig'); }, get action() { return tr('Ferdig – avslutt jobben'); } },
+  def('kjoring', 'På vei'),
+  def('ankommet', 'På stedet'),
+  def('arbeid', 'Startet arbeid'),
+  def('fullfort', 'Ferdig på stedet'),
+  def('kjortFra', 'Kjørt fra stedet'),
+  def('deponi', 'Levert på mottak'),
+  def('ferdig', 'Ferdig'),
 ];
+export const stepLabel = (k: StepKey) => STEPS.find(s => s.key === k)!.label;
+
+/** De tre punktene sjåføren trykker på ute hos kunden */
+export const FIELD_STEPS: StepKey[] = ['kjoring', 'ankommet', 'fullfort'];
 
 const noMass = (j: Job) => !!config.massTypes.find(m => m.name === j.massType)?.noMass;
 
-/** Skal massene deponeres? (masse er valgt og krever mengde/deponi) */
+/** Skal massene leveres på mottak? (masse er valgt og er ikke «ingen masse») */
 export const needsDepot = (j: Job) => !!j.massType && !noMass(j);
 
-/** Punktene som gjelder for denne jobben */
-export const stepsFor = (j: Job) => STEPS.filter(s => s.key !== 'deponi' || needsDepot(j) || !!j.steps.deponi);
+/** Registrerte punkter, i rekkefølge */
+export const stepsFor = (j: Job) => STEPS.filter(s => j.steps[s.key]);
+export const lastStep = (j: Job) => [...stepsFor(j)].reverse()[0];
 
-export const nextStep = (j: Job) => stepsFor(j).find(s => !j.steps[s.key]);
-export const lastStep = (j: Job) => [...stepsFor(j)].reverse().find(s => j.steps[s.key]);
+/** Sjåføren har startet (på vei, på stedet eller ferdig på stedet) */
+export const underway = (j: Job) => j.status === 'aktiv' && !!(j.steps.kjoring || j.steps.ankommet || j.steps.arbeid || j.steps.fullfort);
 
-/** Sjåføren har startet (kjører, er på stedet eller jobber) */
-export const underway = (j: Job) => j.status === 'aktiv' && !!j.steps.kjoring;
+/** Ferdig på stedet, massene ligger i bilen og venter på levering */
+export const inTank = (j: Job) => j.status === 'aktiv' && !!j.steps.fullfort;
 
-/** Kort tekst om hvor langt jobben har kommet, f.eks. «Ankommet sted 08:40» */
+export type Stage = 'ny' | 'planlagt' | 'pavei' | 'pastedet' | 'itanken' | 'ferdig';
+export const STAGE_LABEL: Record<Stage, string> = {
+  ny: 'Ikke fordelt',
+  planlagt: 'Planlagt',
+  pavei: 'På vei',
+  pastedet: 'På stedet',
+  itanken: 'I tanken',
+  ferdig: 'Ferdig',
+};
+
+/** Hvor langt jobben har kommet akkurat nå */
+export function stage(j: Job): Stage {
+  if (j.status === 'ferdig') return 'ferdig';
+  if (j.status === 'kommende') return 'ny';
+  if (j.steps.fullfort) return 'itanken';
+  if (j.steps.ankommet || j.steps.arbeid) return 'pastedet';
+  if (j.steps.kjoring) return 'pavei';
+  return 'planlagt';
+}
+
+/** Kort tekst om hvor langt jobben har kommet, f.eks. «På stedet 08:40» */
 export function progress(j: Job): string {
   const l = lastStep(j);
   return l ? `${l.label} ${j.steps[l.key]!.time}` : tr('Ikke startet');
 }
 
-/** Felt som følger med statuspunktene */
-export function stepSideEffects(key: StepKey, time: string, depot?: string): Partial<Job> {
-  if (key === 'arbeid') return { start: time };
+/** Felt som følger med punktene: arbeidstiden regnes fra «På stedet» til «Ferdig på stedet» */
+export function stepSideEffects(key: StepKey, time: string): Partial<Job> {
+  if (key === 'ankommet' || key === 'arbeid') return { start: time };
   if (key === 'fullfort') return { end: time };
-  if (key === 'deponi') return { disposal: depot ?? '' };
   return {};
 }
 export function stepUndoEffects(key: StepKey): Partial<Job> {
-  if (key === 'arbeid') return { start: '' };
+  if (key === 'ankommet' || key === 'arbeid') return { start: '' };
   if (key === 'fullfort') return { end: '' };
-  if (key === 'deponi') return { disposal: '' };
   return {};
 }
 
@@ -64,13 +99,31 @@ const toMin = (t: string) => {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
 };
-/** Total tid fra «Startet kjøring» til «Ferdig» (eller siste punkt), i timer */
+/** Total tid fra «På vei» (eller første punkt) til siste punkt, i timer */
 export function totalHours(j: Job) {
-  const a = j.steps.kjoring?.time;
-  const l = lastStep(j);
-  const b = l && j.steps[l.key]!.time;
+  const s = stepsFor(j);
+  const a = s[0] && j.steps[s[0].key]!.time;
+  const b = s.length > 1 && j.steps[s[s.length - 1].key]!.time;
   if (!a || !b) return 0;
   let d = toMin(b) - toMin(a);
   if (d < 0) d += 1440;
   return d / 60;
+}
+
+/** Forslag til masse ut fra oppdragstypen (sjåføren kan endre) */
+const GUESS: [RegExp, string][] = [
+  [/septik/i, 'Septikslam'],
+  [/tett tank/i, 'Avløpsvann (tett tank)'],
+  [/oljeutskiller/i, 'Oljeholdig slam (oljeutskiller)'],
+  [/fettutskiller/i, 'Innhold fettutskiller'],
+  [/sandfang/i, 'Innhold sandfang'],
+  [/spillolje/i, 'Spillolje'],
+  [/farlig/i, 'Annet farlig avfall'],
+  [/vakuumgraving/i, 'Gravemasser'],
+  [/pukk/i, 'Pukk'],
+  [/spyling|inspeksjon|tining/i, 'Ingen masse (kun spyling/inspeksjon)'],
+];
+export function guessMass(service: string): string {
+  const hit = GUESS.find(([re]) => re.test(service))?.[1];
+  return hit && config.massTypes.some(m => m.name === hit) ? hit : '';
 }

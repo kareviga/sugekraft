@@ -36,16 +36,16 @@ export function Login() {
             <b>{config.company.name}</b>
           </div>
           <div>
-            <h1>{tr('Oppdrag, sjåfører og rapporter – samlet på ett sted.')}</h1>
+            <h1>{tr('Hele dagen på ett sted – fra bestilling til rapport.')}</h1>
             <ul>
               <li>
-                <Icon name="check" size={18} /> {tr('Kontoret planlegger og fordeler jobbene')}
+                <Icon name="check" size={18} /> {tr('Kontoret ser hvor alle er, og fordeler med ett trykk')}
               </li>
               <li>
-                <Icon name="check" size={18} /> {tr('Sjåføren fører status og bilder på mobilen')}
+                <Icon name="check" size={18} /> {tr('Sjåføren trykker seg gjennom runden på mobilen')}
               </li>
               <li>
-                <Icon name="check" size={18} /> {tr('Kunden bestiller og følger oppdraget')}
+                <Icon name="check" size={18} /> {tr('Kunden ser når bilen er på vei, og får rapporten')}
               </li>
             </ul>
           </div>
@@ -71,7 +71,7 @@ export function Login() {
               {(
                 [
                   ['admin', 'map', tr('Planlegg jobber, godta bestillinger og fordel bil og sjåfør.')],
-                  ['driver', 'truck', tr('Se dagens jobber, naviger og før status og bilder.')],
+                  ['driver', 'truck', tr('Velg sjåfør, kjør dagens runde og lever masser på mottak.')],
                   ['client', 'users', tr('Bestill en jobb og følg den fra bestilling til ferdig.')],
                 ] as const
               ).map(([role, icon, text]) => (

@@ -79,7 +79,7 @@ Demo-innlogginger (settes i `config.ts` under `users`):
 
 | Brukernavn | Rolle | Ser |
 |---|---|---|
-| `kontorbruker` | Kontor | Alt: Jobber, Kunder, Bilpark, Rapporter |
+| `kontorbruker` | Kontor | Alt: I dag, Jobber, Kunder, Biler, Rapporter |
 | `sjåførbruker` | Sjåfør | Egne oppdrag (koblet til sjåfør via `driverId`) |
 | `kundebruker` | Kunde | Kundeportalen for sin kunde (koblet via `clientId`) |
 
@@ -128,38 +128,50 @@ maks 1600 px og ca. 350 kB (lesbar tekst). PDF-er komprimeres også.
 
 - **Ny bestilling**: ikke sendt ut ennå, enten en bestilling fra kundeportalen (merket «Fra kunde – må
   godkjennes») eller en jobb uten sjåfør. **Aktiv**: tildelt en sjåfør. **Ferdig**: lukket av sjåføren.
+  Underveis vises fremdriften: Planlagt, På vei, På stedet, I tanken og Ferdig.
   Statusen følger tildelingen automatisk, og bestillinger fra kunder vises i både liste og kart.
 - Adressefeltet søker i Kartverkets adresseregister (Geonorge, gratis og uten nøkkel). Velger du et treff,
   settes nålen på adressen. Uten adresse klikker du i kartet i skjemaet eller drar nålen, og appen foreslår
   nærmeste registrerte adresse.
-- Sjåføren får «Naviger til stedet» med veibeskrivelse til nålens koordinater, i Google Maps eller Apple Kart.
+- Sjåføren får «Naviger» med veibeskrivelse til nålens koordinater, i Google Maps eller Apple Kart.
   iPhone/iPad bruker Apple Kart som standard, og valget huskes på enheten.
 - Plasseringen endres under «Rediger» på jobben (klikk eller dra nålen i skjemaets kart).
 
+## Kontoret: I dag
+
+Kontoret åpner på **I dag**:
+
+- **Trenger deg**: nye bestillinger fra kundeportalen (Godta / Avvis) og jobber uten sjåfør, som fordeles
+  med ett trykk på sjåførens navn. Bilen hentes fra sjåførens andre jobber i dag.
+- **Én kolonne per sjåfør** med dagens runde: hvor sjåføren er akkurat nå (på vei / på stedet), hva som
+  ligger i tanken, og hvor mange jobber som er ferdige.
+- **Jobber** har liste, kart og alle detaljer. **Biler** er oversikten over bilparken.
+
 ## Biler og sjåfører
 
-- Biler (`vehicles`) og sjåfører (`drivers`) er adskilte lister i konfigfilen.
+- Biler (`vehicles`) og sjåfører (`drivers`) er adskilte lister i konfigfilen. Demoen har 2 av hver, og 2 kunder.
 - I hvert oppdrag velges **bil** og **sjåfør** hver for seg. Uten sjåfør er oppdraget en **Ny bestilling**,
   med sjåfør er det **Aktivt**. Samme bil kan kjøres av forskjellige sjåfører på forskjellige oppdrag.
-- **Bilpark** er oversikten over firmaets biler: navn, type, reg.nr., status (på oppdrag, har jobber i dag,
-  ledig) og hvem som er i bilen nå. Her legger kontoret til nye biler og fjerner biler som tas ut av flåten.
+- **Biler**: navn, type, reg.nr., status (på oppdrag, har jobber i dag, ledig) og hvem som er i bilen nå.
   Fjernede biler beholdes i historikken, slik at gamle jobber og rapporter viser riktig bil.
-- Sjåføren velger «Jeg er» og ser oppdragene sine med hvilken bil som skal brukes.
+- I demoen velger sjåføren **«Hvem kjører i dag?»** og får opp jobbene sine. Med ekte innlogging er sjåføren gitt.
 
-## Statuspunkter for sjåføren
+## Sjåføren: dagens runde
 
-Sjåføren huker av punktene i rekkefølge, med klokkeslett (forhåndsutfylt med nå) og valgfri kommentar:
+Sjåføren kjører ofte en runde med flere jobber, og kan samle masser fra flere jobber før levering.
+Ingenting er påkrevd – sjåføren fyller ut det som er relevant.
 
-1. Startet kjøring – bilen regnes som «på oppdrag» i Bilpark
-2. Ankommet sted
-3. Startet arbeid – starten på arbeidstiden i rapporten
-4. Fullført arbeid – slutten på arbeidstiden
-5. Kjørt fra sted
-6. Ankommet deponi – bare når massene skal deponeres. Deponi velges fra listen.
-7. Ferdig – avslutter jobben. Krever at kjøreseddel, bilder, masse osv. er fylt ut.
-
-Siste punkt kan angres, og alle punkter kan endres. Kontor, Bilpark, arkivet og PDF-en viser fremdriften.
-PDF-rapporten viser både arbeidstid og total tid inkludert kjøring.
+- **Forsiden**: hvor mange jobber som er ferdige i dag (med m³ hentet og timer på stedet), **I tanken**,
+  jobben nå med «Naviger», resten av dagen og det som er ferdig.
+- **På jobben**: tre store trykk – **Kjør hit**, **Jeg er fremme**, **Ferdig her** – som lagrer klokkeslettet.
+  Punktene kan tas i hvilken som helst rekkefølge, og trykk på et punkt for å endre tiden eller angre.
+  Kunden ser i portalen når sjåføren er på vei og på stedet.
+- **Hva ble gjort?** masse (foreslås ut fra oppdragstypen), mengde, bilder og kommentar. Lagres automatisk.
+- **I tanken**: «Ferdig her» på en jobb med masser legger den i tanken. **Lever på mottak** leverer én eller
+  flere jobber samlet (blandet last): velg mottak, eventuelt kjøreseddelnummer og bilde av seddelen.
+  Alle jobbene i lasset blir ferdige på en gang, og rapportene er klare.
+- Jobber uten masser (spyling, inspeksjon) blir ferdige med en gang på «Ferdig her».
+- Arbeidstiden i rapporten regnes fra «På stedet» til «Ferdig på stedet».
 
 ## Struktur
 
@@ -170,13 +182,13 @@ src/store.ts           lagring (localStorage) og nullstilling
 src/lib/pdf.ts         PDF-jobbrapport (jsPDF, lastes først ved bruk)
 src/lib/photos.ts      bildekomprimering og genererte eksempelbilder
 src/lib/geo.ts         adressesøk og nærmeste adresse (Geonorge)
-src/lib/steps.ts       statuspunkter (rekkefølge, fremdrift, tider)
+src/lib/steps.ts       fremdrift (på vei, på stedet, i tanken, levert), tider
 src/lib/fleet.ts       bilstatus utledet av oppdragene
 src/lib/auth.ts        demo-innlogging og roller
 src/i18n/              språk: tr()/trd() og engelsk ordbok (en.ts)
 src/views/Clients.tsx  kunderegister (admin)
 src/views/ClientPortal.tsx  kundeportal
-src/views/             Jobber (Office), Kunder, Bilpark, Sjåfør, Rapporter (Archive), Kundeportal
+src/views/             I dag (Today), Jobber (Office), Kunder, Biler (Fleet), Sjåfør, Rapporter (Archive), Kundeportal
 src/components/        kart (Leaflet + Kartverket), jobbskjema, dialoger
 ```
 

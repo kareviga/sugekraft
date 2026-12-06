@@ -107,14 +107,14 @@ export const config: AppConfig = {
   logo: 'logo.svg',
 
   colors: {
-    primary: '#4f46e5',
-    header: '#ffffff',
-    headerText: '#1e2433',
+    primary: '#2c7be5',
+    header: '#1f2933',
+    headerText: '#ffffff',
     highlight: '#f59e0b',
-    paper: '#f4f5fa',
-    kommende: '#0369a1',
-    aktiv: '#c2410c',
-    ferdig: '#15803d',
+    paper: '#f8f8f9',
+    kommende: '#d97706',
+    aktiv: '#2c7be5',
+    ferdig: '#16a34a',
     warn: '#dc2626',
   },
 
@@ -127,19 +127,11 @@ export const config: AppConfig = {
   vehicles: [
     { id: 'b1', name: 'Bil 1', tag: '1', type: 'Supersuger', regNr: 'EB 41207' },
     { id: 'b2', name: 'Bil 2', tag: '2', type: 'Slamsuger', regNr: 'EB 41388' },
-    { id: 'b3', name: 'Bil 3', tag: '3', type: 'Spylebil', regNr: 'EB 39915' },
-    { id: 'b4', name: 'Bil 4', tag: '4', type: 'Kombibil', regNr: 'EB 42051' },
-    { id: 'b5', name: 'Bil 5', tag: '5', type: 'ADR-tankbil', regNr: 'EB 40762' },
-    { id: 'b6', name: 'Bil 6', tag: '6', type: 'Slamsuger (reserve)', regNr: 'EB 37720' },
   ],
 
   drivers: [
     { id: 's1', name: 'Ola Haugen', phone: '900 00 101' },
     { id: 's2', name: 'Kari Bøe', phone: '900 00 102' },
-    { id: 's3', name: 'Per Sletten', phone: '900 00 103' },
-    { id: 's4', name: 'Ingrid Lien', phone: '900 00 104' },
-    { id: 's5', name: 'Arne Rustad', phone: '900 00 105' },
-    { id: 's6', name: 'Jonas Vik', phone: '900 00 106' },
   ],
 
   // Demo-innlogginger. Passordene står ikke i koden, bare hashen (ikke ekte sikkerhet – alt kjører i nettleseren).
@@ -236,5 +228,5 @@ export const config: AppConfig = {
       'Slamsuger (reserve)': 'Vacuum tanker (spare)',
     },
   },
-  storageKey: 'sugekraft-demo-v8',
+  storageKey: 'sugekraft-demo-v9',
 };

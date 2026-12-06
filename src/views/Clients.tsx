@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { AddressField, JobForm } from '../components/JobForm';
-import { Confirm, Modal, More, Pill } from '../components/ui';
+import { Confirm, Modal, More, StagePill } from '../components/ui';
 import { deleteClient, portalUsers, saveClient, useClients } from '../store';
 import { searchAddress, type AddrHit } from '../lib/geo';
-import { clientStatus } from '../lib/clientStatus';
 import { toast } from '../lib/toast';
 import { cx, nice, relDay } from '../lib/utils';
 import type { Client, Job } from '../types';
@@ -157,13 +156,12 @@ function ClientDetail({ c, jobs, onEdit, onOrder, openJob }: { c: Client; jobs: 
       {sorted.length ? (
         <ul className="klist2">
           {sorted.map(j => {
-            const s = clientStatus(j);
             return (
               <li key={j.id}>
                 <button className="row" onClick={() => openJob(j.id)}>
                   <span className="top">
                     <span>{trd(j.service)}</span>
-                    {j.request ? <span className={cx('tpill', s.tone)}>{s.label}</span> : <Pill status={j.status} />}
+                    <StagePill j={j} />
                   </span>
                   <small>
                     {j.address} · {j.status === 'ferdig' ? nice(j.date) : relDay(j.date)}

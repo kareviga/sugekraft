@@ -1,5 +1,6 @@
 import type { Job } from '../types';
-import { progress, underway } from './steps';
+import { stage } from './steps';
+import { driver } from './utils';
 import { tr } from '../i18n';
 
 export type Tone = 'wait' | 'no' | 'ok' | 'plan' | 'run' | 'done';
@@ -8,8 +9,19 @@ export type Tone = 'wait' | 'no' | 'ok' | 'plan' | 'run' | 'done';
 export function clientStatus(j: Job): { label: string; tone: Tone; detail: string } {
   if (j.request === 'venter') return { label: tr('Venter på godkjenning'), tone: 'wait', detail: tr('Bestillingen er mottatt og blir behandlet.') };
   if (j.request === 'avvist') return { label: tr('Avvist'), tone: 'no', detail: j.requestNote || tr('Bestillingen kunne ikke tas.') };
-  if (j.status === 'ferdig') return { label: tr('Utført'), tone: 'done', detail: tr('Jobben er utført.') };
-  if (underway(j)) return { label: tr('Pågår'), tone: 'run', detail: progress(j) };
-  if (j.status === 'aktiv') return { label: tr('Planlagt'), tone: 'plan', detail: tr('Bil og sjåfør er satt opp.') };
-  return { label: tr('Bekreftet'), tone: 'ok', detail: tr('Bestillingen er godkjent og blir planlagt.') };
+  const who = driver(j.driver)?.name.split(' ')[0] ?? tr('Sjåføren');
+  switch (stage(j)) {
+    case 'ferdig':
+      return { label: tr('Utført'), tone: 'done', detail: tr('Jobben er utført. Rapporten er klar.') };
+    case 'itanken':
+      return { label: tr('Utført'), tone: 'done', detail: tr('Jobben er utført på stedet {t}.', { t: j.steps.fullfort!.time }) };
+    case 'pastedet':
+      return { label: tr('Pågår'), tone: 'run', detail: tr('{d} er på stedet nå.', { d: who }) };
+    case 'pavei':
+      return { label: tr('På vei'), tone: 'run', detail: tr('{d} er på vei til dere.', { d: who }) };
+    case 'planlagt':
+      return { label: tr('Planlagt'), tone: 'plan', detail: tr('Bil og sjåfør er satt opp.') };
+    default:
+      return { label: tr('Bekreftet'), tone: 'ok', detail: tr('Bestillingen er godkjent og blir planlagt.') };
+  }
 }

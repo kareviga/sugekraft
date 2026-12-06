@@ -43,13 +43,15 @@ const count = async (sql, p = []) => Number((await db.query(sql, p)).rows[0].n);
 const fails = async (sql, p = []) => { try { await db.query(sql, p); return false; } catch { return true; } };
 
 const TOTAL = Number((await db.query(`select count(*) n from jobs`)).rows[0].n);
+const CLIENTS = Number((await db.query(`select count(*) n from clients`)).rows[0].n);
+const VEHICLES = Number((await db.query(`select count(*) n from vehicles`)).rows[0].n);
 const NEXT = Number((await db.query(`select next_job_no n from companies where id = 'c0000000-0000-4000-8000-000000000001'`)).rows[0].n);
 
 console.log('\nADMIN');
 await as(users.kontorbruker, async () => {
   ok(await count(`select count(*) n from jobs`) === TOTAL, `ser alle ${TOTAL} jobber`);
-  ok(await count(`select count(*) n from clients`) === 13, 'ser alle 13 kunder');
-  ok(await count(`select count(*) n from vehicles`) === 6, 'ser 6 biler');
+  ok(await count(`select count(*) n from clients`) === CLIENTS, `ser alle ${CLIENTS} kunder`);
+  ok(await count(`select count(*) n from vehicles`) === VEHICLES, `ser alle ${VEHICLES} biler`);
   ok(await count(`select count(*) n from profiles`) === 3, 'ser alle profiler i firmaet');
   const r = await db.query(`insert into jobs (customer, lat, lon, service, date) values ('Test', 59.9, 10.7, 'Høytrykkspyling', current_date) returning job_no, status, company_id`);
   ok(r.rows[0].job_no === NEXT && r.rows[0].status === 'kommende', `ny jobb får nr ${r.rows[0].job_no} og status ${r.rows[0].status}`);
@@ -69,7 +71,7 @@ await as(users.sjaforbruker, async () => {
   const n = await count(`select count(*) n from jobs`);
   ok(n === await count(`select count(*) n from jobs where driver_id = 'd0000000-0000-4000-8000-000000000001'`), `ser bare egne jobber (${n})`);
   ok(await count(`select count(*) n from clients`) === 0, 'ser ingen kunder i registeret');
-  ok(await count(`select count(*) n from vehicles`) === 6, 'ser bilene');
+  ok(await count(`select count(*) n from vehicles`) === VEHICLES, 'ser bilene');
   const j = (await db.query(`select id from jobs where status = 'aktiv' limit 1`)).rows[0].id;
   ok(!(await fails(`update jobs set steps = '{"kjoring":{"time":"08:00","comment":""}}', ticket_no = '1' where id = $1`, [j])), 'kan føre statuspunkt og kjøreseddel');
   ok(await fails(`update jobs set customer = 'Hacket' where id = $1`, [j]), 'kan ikke endre kunde');

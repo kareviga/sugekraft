@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { JobMap } from '../components/JobMap';
 import { JobForm } from '../components/JobForm';
-import { Checklist, Confirm, Lightbox, Mark, More, Pill, Thumbs } from '../components/ui';
+import { Confirm, Lightbox, Mark, More, StagePill, Thumbs } from '../components/ui';
 import { deleteJob, updateJob } from '../store';
 import { DriverOptions, VehicleOptions } from '../components/VehicleOptions';
 import { progress, underway } from '../lib/steps';
@@ -90,13 +90,14 @@ export function Office({
                   {j.urgent && j.status !== 'ferdig' && <span className="hast">{tr('HAST')}</span>}
                   {j.customer}
                 </span>
-                <Pill status={j.status} />
+                <StagePill j={j} />
               </span>
               <small>
                 {trd(j.service)} · {relDay(j.date)}
                 {j.time && j.status !== 'ferdig' && !underway(j) ? ` ${tr('kl.')} ${j.time}` : ''}
               </small>
               {j.request === 'venter' && <small className="reqline">{tr('Fra kunden – trykk for å godta')}</small>}
+              {j.status === 'aktiv' && <small className="drvline">{driver(j.driver)?.name}</small>}
             </button>
           ))
         ) : (
@@ -171,7 +172,7 @@ function Detail({ j, onClose, onEdit, onDelete, onZoom }: { j: Job; onClose: () 
         </button>
       </div>
       <div>
-        <Pill status={j.status} />
+        <StagePill j={j} />
         {j.urgent && !done && <span className="hast" style={{ marginLeft: 6 }}>{tr('HAST')}</span>}
       </div>
 
@@ -211,7 +212,6 @@ function Detail({ j, onClose, onEdit, onDelete, onZoom }: { j: Job; onClose: () 
         {(underway(j) || done) && (
           <More title={tr('Fremdrift')} hint={done ? tr('Ferdig') : progress(j)}>
             <StepTimeline j={j} />
-            {!done && <Checklist job={j} compact />}
           </More>
         )}
         <More title={tr('Kontakt og detaljer')} hint={j.contact}>

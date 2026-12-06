@@ -76,6 +76,7 @@ export function ClientPortal({ jobs, clientId }: { jobs: Job[]; clientId: string
                     <small className="muted">
                       {relDay(j.date)} {j.time ? `${tr('kl.')} ${j.time}` : ''}
                     </small>
+                    {s.tone === 'run' && <small className="liveline">{s.detail}</small>}
                   </div>
                   <div className="ostat">
                     <span className={cx('tpill', s.tone)}>{s.label}</span>
@@ -224,7 +225,7 @@ function OrderView({ j, onClose, onEdit, onWithdraw, onReorder }: { j: Job; onCl
             <JobMap jobs={[j]} selectedId={j.id} onSelect={() => undefined} fitKey={`p${j.id}`} maxFitZoom={15} compact />
           </div>
         </More>
-        {(j.steps.kjoring || j.status === 'ferdig') && (
+        {(Object.keys(j.steps).length > 0 || j.status === 'ferdig') && (
           <More title={tr('Fremdrift')}>
             <StepTimeline j={j} />
           </More>

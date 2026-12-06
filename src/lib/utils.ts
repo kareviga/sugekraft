@@ -65,25 +65,6 @@ export const isHaz = (j: Job) => !!mass(j.massType)?.hazardous;
 export const isNoMass = (j: Job) => !!mass(j.massType)?.noMass;
 export const fmtAmount = (j: Job) => (isNoMass(j) || !j.amount ? '–' : `${num(+j.amount)} ${trd(j.unit)}`);
 
-/** Påkrevde felt før en jobb kan lukkes. [etikett, oppfylt] */
-export function requirements(j: Job): [string, boolean][] {
-  const r: [string, boolean][] = [
-    [tr('Bilde av kjøreseddel'), j.ticketPhotos.length > 0],
-    [tr('Kjøreseddelnummer'), !!j.ticketNo.trim()],
-    [tr('Bilde av jobben'), j.jobPhotos.length > 0],
-    [tr('Type masse'), !!j.massType],
-  ];
-  if (j.massType && !isNoMass(j)) {
-    r.push([tr('Mengde'), +j.amount > 0]);
-    r.push([tr('Ankommet deponi (deponi valgt)'), !!j.disposal]);
-  }
-  if (isHaz(j)) r.push([tr('Deklarasjonsnummer (farlig avfall)'), !!j.decl.trim()]);
-  r.push([tr('Statuspunkt «Startet arbeid»'), !!j.steps?.arbeid]);
-  r.push([tr('Statuspunkt «Fullført arbeid»'), !!j.steps?.fullfort]);
-  return r;
-}
-export const missing = (j: Job) => requirements(j).filter(r => !r[1]).map(r => r[0]);
-
 export type MapApp = 'google' | 'apple';
 const ll = (j: Pick<Job, 'lat' | 'lon'>) => `${j.lat.toFixed(6)},${j.lon.toFixed(6)}`;
 /** Veibeskrivelse (åpner kartappen på mobil). Bruker koordinatene, så også manuelt plasserte nåler blir riktige. */

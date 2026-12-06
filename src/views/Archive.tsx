@@ -61,8 +61,10 @@ export function Archive({ jobs }: { jobs: Job[] }) {
   return (
     <div className="arkiv">
       <div className="pagehead">
-        <h2>{tr('Rapporter')}</h2>
-        <p className="muted">{tr('Huk av utførte jobber og last ned en PDF til kunden.')}</p>
+        <div>
+          <h2>{tr('Rapporter')}</h2>
+          <p className="muted">{tr('Huk av utførte jobber og last ned en PDF til kunden.')}</p>
+        </div>
       </div>
       <section className="card">
         <div className="afil">

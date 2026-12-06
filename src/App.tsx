@@ -13,19 +13,21 @@ import { Clients } from './views/Clients';
 import { Driver } from './views/Driver';
 import { Fleet } from './views/Fleet';
 import { Office } from './views/Office';
+import { Today } from './views/Today';
 import type { View } from './types';
 import { tr, useLang } from './i18n';
 
 /** Menyen for kontoret. Sjåfør og kunde har bare én side. */
 const VIEWS: [View, string][] = [
+  ['idag', 'I dag'],
   ['kontor', 'Jobber'],
   ['kunder', 'Kunder'],
-  ['bilpark', 'Bilpark'],
+  ['bilpark', 'Biler'],
   ['arkiv', 'Rapporter'],
 ];
 const fromHash = (): View => {
   const v = location.hash.replace(/^#\/?/, '');
-  return VIEWS.some(([k]) => k === v) ? (v as View) : 'kontor';
+  return VIEWS.some(([k]) => k === v) ? (v as View) : 'idag';
 };
 
 export function App() {
@@ -47,6 +49,7 @@ function Shell() {
   // bestillinger fra portalen som ikke er godtatt, holdes utenfor sjåførens og rapportenes lister
   const jobs = useMemo(() => all.filter(j => !j.request), [all]);
   const requests = useMemo(() => all.filter(j => j.request === 'venter'), [all]);
+  const unassigned = jobs.filter(j => j.status === 'kommende').length;
 
   const [view, setView] = useState<View>(fromHash);
   const [officeSel, setOfficeSel] = useState<string | null>(null);
@@ -75,7 +78,7 @@ function Shell() {
     <>
       <header className="top">
         <div className="brand">
-          <Logo size={32} />
+          <Logo size={30} />
           <h1>{config.company.name}</h1>
         </div>
         {isAdmin && (
@@ -83,7 +86,7 @@ function Shell() {
             {VIEWS.map(([k, l]) => (
               <button key={k} aria-current={view === k ? 'page' : undefined} onClick={() => go(k)}>
                 {tr(l)}
-                {k === 'kontor' && requests.length > 0 && <span className="navbadge">{requests.length}</span>}
+                {k === 'idag' && requests.length + unassigned > 0 && <span className="navbadge">{requests.length + unassigned}</span>}
               </button>
             ))}
           </nav>
@@ -137,6 +140,7 @@ function Shell() {
           />
         )}
 
+        {isAdmin && view === 'idag' && <Today jobs={jobs} requests={requests} openJob={openInOffice} />}
         {isAdmin && view === 'kontor' && (
           <Office
             jobs={jobs}
