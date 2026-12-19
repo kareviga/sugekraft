@@ -4,7 +4,7 @@
  * Tilgangsreglene i databasen (RLS) avgjør hva hver bruker får se og endre.
  */
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { config, type AppConfig, type Vehicle } from '../config';
+import { config, type AppConfig, type Settings, type Vehicle } from '../config';
 import type { Client, Job } from '../types';
 import { setPhotoUrl } from './photoCache';
 import { supabase } from './supabase';
@@ -181,7 +181,24 @@ function applySettings(name: string, s: Row) {
   if (s.jobPrefix) c.jobPrefix = s.jobPrefix;
   if (s.translations?.en) c.translations = { en: s.translations.en };
   if (typeof s.logo === 'string') c.logo = s.logo;
+  if (s.notify || s.require || s.channel) {
+    c.settings = {
+      notify: { ...c.settings.notify, ...s.notify },
+      channel: s.channel ?? c.settings.channel,
+      require: { ...c.settings.require, ...s.require },
+    };
+  }
   applyTheme();
+}
+
+/** Lagre valgene under Oppsett i firmaoppsettet (bare admin har lov) */
+export async function saveCompanySettings(patch: Partial<Settings>) {
+  const db = sb();
+  const { data, error } = await db.from('companies').select('settings').eq('id', companyId).maybeSingle();
+  fail(error);
+  const next = { ...(data?.settings ?? {}), ...patch };
+  const up = await db.from('companies').update({ settings: next }).eq('id', companyId);
+  fail(up.error);
 }
 
 async function signPhotos(paths: string[]) {

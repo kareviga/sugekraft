@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Lightbox, Modal, More, Thumbs } from '../components/ui';
-import { StepTimeline } from '../components/Steps';
-import { updateJob } from '../store';
+import { EventList } from '../components/Tracker';
+import { docMissing } from '../lib/docs';
+import { jobEvents } from '../lib/events';
+import { reopenJob } from '../lib/work';
 import { toast } from '../lib/toast';
+import { tourDone } from '../lib/tour';
 import { cx, fmtAmount, hours, jobDriverName, nice, num, vehicle } from '../lib/utils';
 import { totalHours } from '../lib/steps';
 import type { Job } from '../types';
@@ -18,6 +21,7 @@ export async function downloadPdf(list: Job[]) {
     const { buildReportPdf } = await import('../lib/pdf');
     const { doc, filename } = await buildReportPdf(list);
     doc.save(filename);
+    tourDone('rapport');
     toast(tr('PDF-en er lastet ned.'));
   } catch (e) {
     console.error(e);
@@ -117,6 +121,7 @@ export function Archive({ jobs }: { jobs: Job[] }) {
                   <th>{tr('Dato')}</th>
                   <th>{tr('Kunde')}</th>
                   <th>{tr('Oppdrag')}</th>
+                  <th>{tr('Dokumentasjon')}</th>
                   <th />
                 </tr>
               </thead>
@@ -129,6 +134,7 @@ export function Archive({ jobs }: { jobs: Job[] }) {
                     <td className="nw">{nice(j.date)}</td>
                     <td>{j.customer}</td>
                     <td>{trd(j.service)}</td>
+                    <td>{docMissing(j).length ? <span className="chip warn">{tr('Mangler {n}', { n: docMissing(j).length })}</span> : <span className="chip ferdig">{tr('Komplett')}</span>}</td>
                     <td className="n">
                       <button className="link" onClick={() => setView(j.id)}>
                         {tr('Vis')}
@@ -167,10 +173,9 @@ export function Archive({ jobs }: { jobs: Job[] }) {
           onClose={() => setView(null)}
           onPdf={() => void downloadPdf([openJob])}
           onReopen={() => {
-            updateJob(openJob.id, { status: 'aktiv', closedAt: '' }, true);
+            reopenJob(openJob);
             toggle(openJob.id, false);
             setView(null);
-            toast(tr('{id} er gjenåpnet og ligger hos sjåføren igjen.', { id: openJob.no }));
           }}
         />
       )}
@@ -223,11 +228,16 @@ function JobView({ j, onClose, onPdf, onReopen }: { j: Job; onClose: () => void;
         </>
       }
     >
+      {docMissing(j).length > 0 && (
+        <p className="alert small">
+          {tr('Mangler')}: {docMissing(j).map(d => d.label.toLowerCase()).join(', ')}. {tr('Åpne jobben under Jobber for å fylle ut.')}
+        </p>
+      )}
       {kv(rows)}
       <div className="mores">
         <More title={tr('Flere detaljer')}>{kv(more)}</More>
-        <More title={tr('Statuspunkter')}>
-          <StepTimeline j={j} />
+        <More title={tr('Logg og kundevarsler')}>
+          <EventList events={jobEvents(j).reverse()} mode="office" />
         </More>
         {photos.length > 0 && (
           <More title={tr('Kjøreseddel og bilder')} hint={String(photos.length)}>

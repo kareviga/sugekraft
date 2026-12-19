@@ -7,10 +7,21 @@ export const STATUS_LABEL: Record<Status, string> = {
   ferdig: 'Ferdig',
 };
 
-export type StepKey = 'kjoring' | 'ankommet' | 'arbeid' | 'fullfort' | 'kjortFra' | 'deponi' | 'ferdig';
+/**
+ * Hendelser på jobben. Sjåføren (eller kontoret) registrerer kjoring, ankommet, fullfort, deponi og ferdig.
+ * Kontoret registrerer godkjent, avvist og planlagt automatisk når bestillinger godtas og sjåfør settes.
+ * «arbeid» og «kjortFra» er fra en eldre, fast rekkefølge og vises bare på gamle jobber.
+ */
+export type StepKey = 'godkjent' | 'avvist' | 'planlagt' | 'kjoring' | 'ankommet' | 'arbeid' | 'fullfort' | 'kjortFra' | 'deponi' | 'ferdig';
 export interface Step {
   time: string; // HH:MM
   comment: string;
+  /** YYYY-MM-DD. Mangler på eldre data – da brukes jobbens dato. */
+  date?: string;
+  /** Hvem som registrerte: sjåførens navn eller «kontor» */
+  by?: string;
+  /** Planlagt: navnet på sjåføren som er satt på jobben */
+  who?: string;
 }
 
 export interface Job {
@@ -68,7 +79,7 @@ export type JobOrder = Pick<
   'customer' | 'contact' | 'phone' | 'address' | 'place' | 'lat' | 'lon' | 'pin' | 'service' | 'ref' | 'date' | 'time' | 'car' | 'driver' | 'note' | 'urgent' | 'clientId'
 >;
 
-export type View = 'idag' | 'kontor' | 'kunder' | 'bilpark' | 'arkiv';
+export type View = 'oversikt' | 'jobber' | 'sjafor' | 'kunder' | 'rapporter' | 'oppsett';
 
 /** Kunde i kunderegisteret */
 export interface Client {

@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import { config, type Vehicle } from './config';
+import { config, type Settings, type Vehicle } from './config';
 import { createSeed } from './data/seed';
 import { toast } from './lib/toast';
-import { dayOffset, daysBetween, nowHHMM, shiftDate } from './lib/utils';
+import { dayOffset, daysBetween, driver, nowHHMM, shiftDate } from './lib/utils';
 import { isLive } from './lib/mode';
+import { tourDone } from './lib/tour';
 import * as live from './lib/live';
 import type { Client, Job, JobOrder } from './types';
 import { tr } from './i18n';
@@ -31,7 +32,17 @@ interface DB {
   nextClient: number;
   /** Innloggingsprofiler (bare live, bare admin) */
   profiles: live.Profile[];
+  /** Firmaets valg for kundevarsler og dokumentasjon (Oppsett) */
+  settings: Settings;
 }
+
+const DEFAULT_SETTINGS: Settings = JSON.parse(JSON.stringify(config.settings));
+/** Fyll inn nye valg som mangler i lagrede innstillinger */
+const withDefaults = (s?: Partial<Settings>): Settings => ({
+  notify: { ...DEFAULT_SETTINGS.notify, ...s?.notify },
+  channel: s?.channel ?? DEFAULT_SETTINGS.channel,
+  require: { ...DEFAULT_SETTINGS.require, ...s?.require },
+});
 
 /** Status følger tildelingen: uten sjåfør = kommende, med sjåfør = aktiv. Ferdig settes bare ved lukking. */
 const norm = (j: Job): Job => {
@@ -54,12 +65,12 @@ const norm = (j: Job): Job => {
 /** Bilene fra config.ts er utgangspunktet i demo-modus */
 const DEFAULT_VEHICLES: Vehicle[] = config.vehicles.map(v => ({ ...v, active: true }));
 
-const empty = (): DB => ({ v: 1, jobs: [], nextNo: 1, day: dayOffset(0), vehicles: [], clients: [], nextClient: 1, profiles: [] });
+const empty = (): DB => ({ v: 1, jobs: [], nextNo: 1, day: dayOffset(0), vehicles: [], clients: [], nextClient: 1, profiles: [], settings: withDefaults(config.settings) });
 
 function fresh(): DB {
   config.vehicles = DEFAULT_VEHICLES;
   const { jobs, nextNo, clients } = createSeed();
-  return { v: 1, jobs: jobs.map(norm), nextNo, day: dayOffset(0), vehicles: DEFAULT_VEHICLES, clients, nextClient: clients.length + 1, profiles: [] };
+  return { v: 1, jobs: jobs.map(norm), nextNo, day: dayOffset(0), vehicles: DEFAULT_VEHICLES, clients, nextClient: clients.length + 1, profiles: [], settings: withDefaults() };
 }
 
 function rebase(db: DB): DB {
@@ -67,10 +78,13 @@ function rebase(db: DB): DB {
   const n = daysBetween(db.day, today);
   if (!n) return db;
   const sh = (s: string) => shiftDate(s, n);
+  const shSteps = (st: Job['steps']) =>
+    Object.fromEntries(Object.entries(st).map(([k, v]) => [k, v && v.date ? { ...v, date: sh(v.date) } : v])) as Job['steps'];
+  const shStamp = (s: string) => (s ? `${sh(s.slice(0, 10))}${s.slice(10)}` : s);
   return {
     ...db,
     day: today,
-    jobs: db.jobs.map(j => ({ ...j, date: sh(j.date), closedAt: sh(j.closedAt), invoicedAt: sh(j.invoicedAt) })),
+    jobs: db.jobs.map(j => ({ ...j, date: sh(j.date), closedAt: sh(j.closedAt), invoicedAt: sh(j.invoicedAt), orderedAt: shStamp(j.orderedAt), steps: shSteps(j.steps) })),
   };
 }
 
@@ -86,6 +100,7 @@ function load(): DB {
         db.clients = db.clients ?? [];
         db.nextClient = db.nextClient ?? db.clients.length + 1;
         db.profiles = [];
+        db.settings = withDefaults(db.settings);
         return rebase(db);
       }
     }
@@ -110,6 +125,7 @@ function persistNow() {
 function commit(next: DB, immediate = false) {
   db = { ...next, jobs: next.jobs.map(norm) };
   if (db.vehicles.length || isLive()) config.vehicles = db.vehicles;
+  config.settings = db.settings;
   listeners.forEach(l => l());
   if (isLive()) return;
   clearTimeout(saveTimer);
@@ -125,8 +141,9 @@ if (!isLive()) {
     try {
       const next = JSON.parse(e.newValue) as DB;
       if (!next || !Array.isArray(next.jobs)) return;
-      db = { ...next, profiles: [], jobs: next.jobs.map(norm), vehicles: next.vehicles ?? db.vehicles };
+      db = { ...next, profiles: [], jobs: next.jobs.map(norm), vehicles: next.vehicles ?? db.vehicles, settings: withDefaults(next.settings) };
       config.vehicles = db.vehicles;
+      config.settings = db.settings;
       listeners.forEach(l => l());
     } catch {
       /* ignorer ugyldige data */
@@ -165,7 +182,7 @@ let liveRole: live.Profile['role'] = 'admin';
 export async function loadLive(role: live.Profile['role']) {
   liveRole = role;
   const d = await live.fetchAll(role);
-  commit({ ...empty(), jobs: d.jobs, clients: d.clients, vehicles: d.vehicles, profiles: d.profiles });
+  commit({ ...empty(), jobs: d.jobs, clients: d.clients, vehicles: d.vehicles, profiles: d.profiles, settings: withDefaults(config.settings) });
   live.subscribe({
     job: j => {
       const p = pending.get(j.id);
@@ -226,6 +243,17 @@ export function useClients(): Client[] {
 }
 export function useVehicles(): Vehicle[] {
   return useSyncExternalStore(subscribe, () => db.vehicles);
+}
+export function useSettings(): Settings {
+  return useSyncExternalStore(subscribe, () => db.settings);
+}
+export const getSettings = () => db.settings;
+
+/** Lagre valg under Oppsett (live: i firmaoppsettet, så kundene ser de samme varslene) */
+export function saveSettings(patch: Partial<Settings>) {
+  const settings = withDefaults({ ...db.settings, ...patch });
+  commit({ ...db, settings }, true);
+  remote(() => live.saveCompanySettings({ notify: settings.notify, channel: settings.channel, require: settings.require }));
 }
 export const getClient = (id: string | undefined) => (id ? db.clients.find(c => c.id === id) : undefined);
 export const clientByName = (name: string) => db.clients.find(c => c.name.trim().toLowerCase() === name.trim().toLowerCase());
@@ -303,17 +331,37 @@ export function removeVehicle(id: string) {
 // ---------------------------------------------------------------------------
 
 const stamp = () => `${dayOffset(0)} ${nowHHMM()}`;
+/** Kontorets hendelse: nå, registrert av kontoret */
+const officeStep = (extra: Partial<Job['steps']['planlagt']> = {}) => ({ time: nowHHMM(), date: dayOffset(0), comment: '', by: 'kontor', ...extra });
+
+/**
+ * Når sjåføren på en jobb endres, registreres «Planlagt» (kunden får beskjed om dato og sjåfør).
+ * Fjernes sjåføren, fjernes også «Planlagt».
+ */
+function withPlan(old: Job | undefined, patch: Partial<Job>): Partial<Job> {
+  if (!('driver' in patch) || patch.driver === old?.driver) return patch;
+  const steps = { ...(patch.steps ?? old?.steps ?? {}) };
+  if (patch.driver) {
+    steps.planlagt = officeStep({ who: driver(patch.driver)?.name ?? '' });
+    tourDone('fordel');
+  } else delete steps.planlagt;
+  return { ...patch, steps };
+}
 
 /** Godta en bestilling fra portalen. Den blir et vanlig oppdrag (Kommende, eller Aktiv om sjåfør settes). */
 export function acceptRequest(id: string, patch: Partial<Job> = {}) {
-  updateJob(id, { ...patch, request: '', requestNote: '' }, true);
+  const old = getJob(id);
+  updateJob(id, { ...patch, steps: { ...old?.steps, ...patch.steps, godkjent: officeStep() }, request: '', requestNote: '' }, true);
+  tourDone('godta');
 }
 export function declineRequest(id: string, note: string) {
-  updateJob(id, { request: 'avvist', requestNote: note }, true);
+  const old = getJob(id);
+  updateJob(id, { request: 'avvist', requestNote: note, steps: { ...old?.steps, avvist: officeStep({ comment: note }) } }, true);
 }
 
 /** Endre en jobb. immediate=false brukes for tasting – da samles endringene før de lagres. */
 export function updateJob(id: string, patch: Partial<Job>, immediate = false) {
+  patch = withPlan(getJob(id), patch);
   commit({ ...db, jobs: db.jobs.map(j => (j.id === id ? { ...j, ...patch } : j)) }, immediate);
   if (!isLive()) return;
   pending.set(id, { ...pending.get(id), ...patch });
@@ -331,9 +379,10 @@ export function updateJobs(ids: string[], patch: Partial<Job>) {
 export async function saveOrder(order: JobOrder, id?: string, extra: Partial<Job> = {}): Promise<Job> {
   const old = getJob(id);
   if (old) {
-    const j = norm({ ...old, ...order, ...extra });
+    const patch = withPlan(old, { ...order, ...extra });
+    const j = norm({ ...old, ...patch });
     commit({ ...db, jobs: db.jobs.map(x => (x.id === old.id ? j : x)) }, true);
-    if (isLive()) await live.updateJobRow(old.id, { ...order, ...extra }).catch(remoteError);
+    if (isLive()) await live.updateJobRow(old.id, patch).catch(remoteError);
     return j;
   }
   const j: Job = norm({
@@ -362,6 +411,7 @@ export async function saveOrder(order: JobOrder, id?: string, extra: Partial<Job
     invoicedAt: '',
     closedAt: '',
     ...extra,
+    ...(order.driver ? { steps: { planlagt: officeStep({ who: driver(order.driver)?.name ?? '' }) } } : {}),
   });
   if (!isLive()) {
     commit({ ...db, jobs: [...db.jobs, j], nextNo: db.nextNo + 1 }, true);

@@ -1,34 +1,35 @@
 import { useMemo, useState } from 'react';
+import { Icon } from '../components/Icon';
 import { JobMap } from '../components/JobMap';
 import { JobForm } from '../components/JobForm';
-import { Confirm, Lightbox, Mark, More, StagePill, Thumbs } from '../components/ui';
-import { deleteJob, updateJob } from '../store';
-import { DriverOptions, VehicleOptions } from '../components/VehicleOptions';
-import { progress, underway } from '../lib/steps';
-import { StepTimeline } from '../components/Steps';
 import { RequestDialog } from '../components/Requests';
-import { downloadPdf } from './Archive';
+import { EventList } from '../components/Tracker';
+import { DocList, NotifyHint, StatusTiles } from '../components/Work';
+import { Confirm, Mark, More, StagePill } from '../components/ui';
+import { DriverOptions, VehicleOptions } from '../components/VehicleOptions';
+import { deleteJob, updateJob, useJobs } from '../store';
+import { docCount, docMissing } from '../lib/docs';
+import { jobEvents } from '../lib/events';
+import { inTank, underway } from '../lib/steps';
 import { toast } from '../lib/toast';
-import { cx, dayOffset, daysBetween, driver, fmtAmount, jobDriverName, mapsUrl, nice, relDay, vehicleLong, vehicleName } from '../lib/utils';
+import { cx, dayOffset, daysBetween, driver, jobDriverName, mapsUrl, nice, relDay, vehicleLong, vehicleName } from '../lib/utils';
+import { closeJobs, OFFICE, reopenJob, told } from '../lib/work';
+import { downloadPdf } from './Archive';
 import { STATUS_LABEL, type Job, type Status } from '../types';
 import { tr, trd } from '../i18n';
+
+/*
+ * Bedrift: Jobber. Liste og kart til venstre, jobben til høyre:
+ * plan (sjåfør og bil), fremdrift, dokumentasjon og loggen med kundevarsler.
+ * Kontoret kan registrere fremdrift og fylle ut dokumentasjon på vegne av sjåføren.
+ */
 
 const ORDER: Record<Status, number> = { kommende: 0, aktiv: 1, ferdig: 2 };
 /** Ferdige jobber vises i listen så lenge – eldre finnes under Rapporter */
 const DONE_DAYS = 30;
 type Tab = 'alle' | Status;
 
-export function Office({
-  jobs: baseJobs,
-  requests,
-  sel,
-  setSel,
-}: {
-  jobs: Job[];
-  requests: Job[];
-  sel: string | null;
-  setSel: (id: string | null) => void;
-}) {
+export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[]; requests: Job[]; sel: string | null; setSel: (id: string | null) => void }) {
   // bestillinger fra kundeportalen vises som «Ny bestilling» sammen med jobbene
   const jobs = useMemo(() => [...baseJobs, ...requests], [baseJobs, requests]);
   const [tab, setTab] = useState<Tab>('alle');
@@ -36,7 +37,6 @@ export function Office({
   const [form, setForm] = useState<{ job?: Job } | null>(null);
   const [fly, setFly] = useState(0);
   const [confirmDel, setConfirmDel] = useState<Job | null>(null);
-  const [zoom, setZoom] = useState<string | null>(null);
 
   const today = dayOffset(0);
   const ql = q.trim().toLowerCase();
@@ -69,7 +69,7 @@ export function Office({
       <section className="col list" aria-label={tr('Jobbliste')}>
         <div className="tools">
           <button className="btn" onClick={() => setForm({})}>
-            {tr('+ Ny jobb')}
+            <Icon name="plus" size={18} /> {tr('Ny jobb')}
           </button>
           <div className="seg" role="tablist" aria-label={tr('Vis jobber')}>
             {tabs.map(([k, l, n]) => (
@@ -78,28 +78,30 @@ export function Office({
               </button>
             ))}
           </div>
-          {jobs.length > 8 && (
-            <input className="sel-in" type="search" placeholder={tr('Søk …')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Søk i jobber')} />
-          )}
+          {jobs.length > 8 && <input className="sel-in" type="search" placeholder={tr('Søk …')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Søk i jobber')} />}
         </div>
         {list.length ? (
-          list.map(j => (
-            <button key={j.id} className={cx('row', j.status, j.request === 'venter' && 'req', j.id === sel && 'sel')} onClick={() => pick(j.id, true)}>
-              <span className="top">
-                <span>
-                  {j.urgent && j.status !== 'ferdig' && <span className="hast">{tr('HAST')}</span>}
-                  {j.customer}
+          list.map(j => {
+            const miss = j.status === 'ferdig' ? docMissing(j).length : 0;
+            return (
+              <button key={j.id} className={cx('row', j.status, j.request === 'venter' && 'req', j.id === sel && 'sel')} onClick={() => pick(j.id, true)}>
+                <span className="top">
+                  <span>
+                    {j.urgent && j.status !== 'ferdig' && <span className="hast">{tr('HAST')}</span>}
+                    {j.customer}
+                  </span>
+                  <StagePill j={j} />
                 </span>
-                <StagePill j={j} />
-              </span>
-              <small>
-                {trd(j.service)} · {relDay(j.date)}
-                {j.time && j.status !== 'ferdig' && !underway(j) ? ` ${tr('kl.')} ${j.time}` : ''}
-              </small>
-              {j.request === 'venter' && <small className="reqline">{tr('Fra kunden – trykk for å godta')}</small>}
-              {j.status === 'aktiv' && <small className="drvline">{driver(j.driver)?.name}</small>}
-            </button>
-          ))
+                <small>
+                  {trd(j.service)} · {relDay(j.date)}
+                  {j.time && j.status !== 'ferdig' && !underway(j) ? ` ${tr('kl.')} ${j.time}` : ''}
+                  {j.status === 'aktiv' && driver(j.driver) ? ` · ${driver(j.driver)!.name}` : ''}
+                </small>
+                {j.request === 'venter' && <small className="reqline">{tr('Fra kunden – trykk for å godta')}</small>}
+                {miss > 0 && <small className="missline">{tr('Mangler {n} i dokumentasjonen', { n: miss })}</small>}
+              </button>
+            );
+          })
         ) : (
           <p className="empty">{tab === 'ferdig' ? tr('Ingen ferdige jobber siste 30 dager. Eldre jobber finner du under Rapporter.') : tr('Ingen jobber her.')}</p>
         )}
@@ -118,7 +120,7 @@ export function Office({
 
       {s && (
         <aside className="col det" aria-label={tr('Jobbdetaljer')}>
-          <Detail j={s} onClose={() => setSel(null)} onEdit={() => setForm({ job: s })} onDelete={() => setConfirmDel(s)} onZoom={setZoom} />
+          <Detail key={s.id} j={s} onClose={() => setSel(null)} onEdit={() => setForm({ job: s })} onDelete={() => setConfirmDel(s)} />
         </aside>
       )}
 
@@ -130,7 +132,11 @@ export function Office({
             setForm(null);
             setTab('alle');
             pick(j.id, true);
-            toast(j.driver ? tr('{id} er lagret – {d}. Oppdraget er aktivt.', { id: j.no, d: `${driver(j.driver)?.name}${j.car ? ` / ${vehicleName(j.car)}` : ''}` }) : tr('{id} er lagret som ny bestilling (ingen sjåfør ennå).', { id: j.no }));
+            toast(
+              j.driver
+                ? tr('{id} er lagret – {d}. Oppdraget er aktivt.', { id: j.no, d: `${driver(j.driver)?.name}${j.car ? ` / ${vehicleName(j.car)}` : ''}` })
+                : tr('{id} er lagret som ny bestilling (ingen sjåfør ennå).', { id: j.no }),
+            );
           }}
         />
       )}
@@ -148,16 +154,21 @@ export function Office({
           }}
         />
       )}
-      {zoom && <Lightbox src={zoom} onClose={() => setZoom(null)} />}
     </div>
   );
 }
 
-function Detail({ j, onClose, onEdit, onDelete, onZoom }: { j: Job; onClose: () => void; onEdit: () => void; onDelete: () => void; onZoom: (src: string) => void }) {
+function Detail({ j, onClose, onEdit, onDelete }: { j: Job; onClose: () => void; onEdit: () => void; onDelete: () => void }) {
   const [busy, setBusy] = useState(false);
-  const photos = [...j.ticketPhotos, ...j.jobPhotos];
+  const all = useJobs();
   const pending = j.request === 'venter';
   const done = j.status === 'ferdig';
+  const started = j.status !== 'kommende' && !pending;
+  const tank = all.filter(x => x.driver && x.driver === j.driver && inTank(x));
+  const events = jobEvents(j).reverse();
+  const sent = events.filter(e => e.cust).length;
+  const dc = docCount(j);
+
   return (
     <>
       <div className="dethead">
@@ -171,9 +182,9 @@ function Detail({ j, onClose, onEdit, onDelete, onZoom }: { j: Job; onClose: () 
           ×
         </button>
       </div>
-      <div>
+      <div className="detchips">
         <StagePill j={j} />
-        {j.urgent && !done && <span className="hast" style={{ marginLeft: 6 }}>{tr('HAST')}</span>}
+        {j.urgent && !done && <span className="hast">{tr('HAST')}</span>}
       </div>
 
       <dl className="kv">
@@ -190,9 +201,56 @@ function Detail({ j, onClose, onEdit, onDelete, onZoom }: { j: Job; onClose: () 
           {nice(j.date)}
           {j.time ? ` ${tr('kl.')} ${j.time}` : ''}
         </dd>
+        <dt>{tr('Kontakt')}</dt>
+        <dd>
+          {j.contact || '–'} {j.phone && <a href={`tel:${j.phone.replace(/\s/g, '')}`}>{j.phone}</a>}
+        </dd>
+        {j.note && (
+          <>
+            <dt>{tr('Beskjed')}</dt>
+            <dd>{j.note}</dd>
+          </>
+        )}
       </dl>
 
       {pending ? <RequestBox j={j} /> : done ? null : <Assign j={j} />}
+
+      {started && (
+        <section className="detsec">
+          <h4>{tr('Fremdrift')}</h4>
+          <StatusTiles j={j} by={OFFICE} tank={tank} />
+          {!done && (
+            <small className="note">
+              {tr('Sjåføren registrerer dette på mobilen. Trykk her for å registrere på vegne av sjåføren.')}
+            </small>
+          )}
+          {!done && <NotifyHint j={j} />}
+        </section>
+      )}
+
+      {started && <DocList j={j} who="office" />}
+
+      <div className="mores">
+        <More title={tr('Logg og kundevarsler')} hint={sent ? tr('{n} varsler sendt', { n: sent }) : undefined}>
+          <EventList events={events} mode="office" />
+        </More>
+        {done && (
+          <More title={tr('Bil og sjåfør')} hint={jobDriverName(j)}>
+            <dl className="kv">
+              <dt>{tr('Bil')}</dt>
+              <dd>{vehicleLong(j.car)}</dd>
+              <dt>{tr('Sjåfør')}</dt>
+              <dd>{jobDriverName(j) || '–'}</dd>
+              {j.ref && (
+                <>
+                  <dt>{tr('Kundens ref.')}</dt>
+                  <dd>{j.ref}</dd>
+                </>
+              )}
+            </dl>
+          </More>
+        )}
+      </div>
 
       {done && (
         <button
@@ -204,66 +262,34 @@ function Detail({ j, onClose, onEdit, onDelete, onZoom }: { j: Job; onClose: () 
             setBusy(false);
           }}
         >
-          {busy ? tr('Lager PDF …') : tr('Last ned PDF-rapport')}
+          <Icon name="download" size={17} /> {busy ? tr('Lager PDF …') : dc.done < dc.total ? tr('Last ned rapport (mangler {n})', { n: dc.total - dc.done }) : tr('Last ned rapport')}
         </button>
       )}
 
-      <div className="mores">
-        {(underway(j) || done) && (
-          <More title={tr('Fremdrift')} hint={done ? tr('Ferdig') : progress(j)}>
-            <StepTimeline j={j} />
-          </More>
-        )}
-        <More title={tr('Kontakt og detaljer')} hint={j.contact}>
-          <dl className="kv">
-            <dt>{tr('Kontakt')}</dt>
-            <dd>
-              {j.contact || '–'} {j.phone && <a href={`tel:${j.phone.replace(/\s/g, '')}`}>{j.phone}</a>}
-            </dd>
-            {j.ref && (
-              <>
-                <dt>{tr('Kundens ref.')}</dt>
-                <dd>{j.ref}</dd>
-              </>
-            )}
-            {j.note && (
-              <>
-                <dt>{tr('Beskjed')}</dt>
-                <dd>{j.note}</dd>
-              </>
-            )}
-            {done && (
-              <>
-                <dt>{tr('Bil')}</dt>
-                <dd>{vehicleLong(j.car)}</dd>
-                <dt>{tr('Sjåfør')}</dt>
-                <dd>{jobDriverName(j) || '–'}</dd>
-              </>
-            )}
-            {j.status !== 'kommende' && j.massType && (
-              <>
-                <dt>{tr('Masse')}</dt>
-                <dd>
-                  {trd(j.massType)} · {fmtAmount(j)}
-                  {j.disposal ? ` → ${trd(j.disposal)}` : ''}
-                </dd>
-              </>
-            )}
-          </dl>
-        </More>
-        {photos.length > 0 && (
-          <More title={tr('Bilder')} hint={String(photos.length)}>
-            <Thumbs job={j} refs={photos} onOpen={onZoom} />
-          </More>
-        )}
-      </div>
-
-      {!pending && !done && (
+      {!pending && (
         <div className="detfoot">
-          <button className="link" onClick={onEdit}>
-            {tr('Rediger jobb')}
-          </button>
-          {!underway(j) && (
+          {!done && (
+            <button className="link" onClick={onEdit}>
+              {tr('Rediger jobb')}
+            </button>
+          )}
+          {j.status === 'aktiv' && (
+            <button
+              className="link"
+              onClick={() => {
+                closeJobs([j], OFFICE);
+                toast(tr('{id} er markert som ferdig.', { id: j.no }) + told(j, 'ferdig'));
+              }}
+            >
+              {tr('Marker som ferdig')}
+            </button>
+          )}
+          {done && (
+            <button className="link" onClick={() => reopenJob(j)}>
+              {tr('Åpne igjen for retting')}
+            </button>
+          )}
+          {!underway(j) && !done && (
             <button className="link warnlink" onClick={onDelete}>
               {tr('Slett')}
             </button>
@@ -274,7 +300,7 @@ function Detail({ j, onClose, onEdit, onDelete, onZoom }: { j: Job; onClose: () 
   );
 }
 
-/** Velg bil og sjåfør for et oppdrag – hver for seg. Sjåfør gjør oppdraget aktivt. */
+/** Velg sjåfør og bil. Sjåfør gjør oppdraget aktivt, og kunden får beskjed om at jobben er planlagt. */
 function Assign({ j }: { j: Job }) {
   return (
     <div className="assign">
@@ -286,7 +312,7 @@ function Assign({ j }: { j: Job }) {
           onChange={e => {
             const d = driver(e.target.value);
             updateJob(j.id, { driver: e.target.value }, true);
-            toast(d ? tr('{d} er satt på {id}. Oppdraget er aktivt.', { d: d.name, id: j.no }) : tr('Sjåføren er fjernet. {id} er en ny bestilling igjen.', { id: j.no }));
+            toast(d ? tr('{d} er satt på {id}. Oppdraget er aktivt.', { d: d.name, id: j.no }) + told(j, 'planlagt') : tr('Sjåføren er fjernet. {id} er en ny bestilling igjen.', { id: j.no }));
           }}
         >
           <option value="">{tr('Velg sjåfør')}</option>
@@ -308,7 +334,6 @@ function Assign({ j }: { j: Job }) {
         </select>
       </div>
       {j.status === 'kommende' && <p className="note">{tr('Velg sjåfør for å sende jobben ut.')}</p>}
-      {!j.car && j.driver && <p className="alert small">{tr('Velg bil før sjåføren kjører ut.')}</p>}
     </div>
   );
 }
@@ -320,12 +345,8 @@ function RequestBox({ j }: { j: Job }) {
     <div className="reqbox">
       <p>
         <b>{tr('Ny bestilling fra kunden')}</b>
-        {j.note && (
-          <>
-            <br />
-            <small className="muted">«{j.note}»</small>
-          </>
-        )}
+        <br />
+        <small className="muted">{tr('Kunden får beskjed med en gang du godtar eller avviser.')}</small>
       </p>
       <div className="btnrow">
         <button className="btn finish" onClick={() => setDlg('accept')}>

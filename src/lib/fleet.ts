@@ -1,7 +1,7 @@
 import type { Vehicle } from '../config';
 import type { Job } from '../types';
 import { dayOffset, driver } from './utils';
-import { underway } from './steps';
+import { inTank, underway } from './steps';
 
 /*
  * Status for en bil utledes av oppdragene.
@@ -56,4 +56,4 @@ export function vehicleStatus(v: Vehicle, jobs: Job[]): VehicleStatus {
 
 /** Er sjåføren opptatt på en annen jobb som pågår nå? Returnerer den jobben. */
 export const driverBusy = (driverId: string, jobs: Job[], exceptJob?: string) =>
-  driverId ? jobs.find(j => j.driver === driverId && underway(j) && j.id !== exceptJob) : undefined;
+  driverId ? jobs.find(j => j.driver === driverId && underway(j) && !inTank(j) && j.id !== exceptJob) : undefined;

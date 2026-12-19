@@ -1,6 +1,7 @@
 ﻿# Sugekraft – demo
 
-Webapp for sugebilfirmaer: kontor, sjåfør, kundeportal og PDF-rapporter av utførte jobber.
+Webapp for sugebilfirmaer, med én side for bedriften (kontor og sjåfør) og én for kunden.
+Fra bestilling til PDF-rapport, med kunden oppdatert automatisk hele veien.
 Ren frontend (Vite + React + TypeScript). Data lagres i nettleserens localStorage.
 
 ## Offentlig demo-lenke (til firmaer som vil teste)
@@ -8,10 +9,12 @@ Ren frontend (Vite + React + TypeScript). Data lagres i nettleserens localStorag
 Samme lenke kan deles med alle. Hver besøkende får sin egen sandkasse i nettleseren: ingen passord,
 ingen felles data og ingen server.
 
-- Innloggingssiden viser **«Prøv som kontor / sjåfør / kunde»**, med ett klikk og uten passord.
-- **«Vis som»** i toppmenyen bytter rolle uten å miste dataene, så man kan bestille som kunde, godta
-  som kontor og fullføre som sjåfør.
-- **Demolinjen** forklarer at alt lagres lokalt, og har «Start på nytt» og «Avslutt».
+- Startsiden viser **«Prøv som bedrift»** og **«Prøv som kunde»**, med ett klikk og uten passord, og
+  forklarer flyten i fire steg (bestilling, planlegging, utførelse, rapport).
+- **Bedrift | Kunde** nederst i menyen bytter side uten å miste dataene, så man kan bestille som kunde,
+  godta og fordele som bedrift, kjøre jobben på sjåførsiden og se varslene hos kunden.
+- **Kom i gang** på oversikten er en liten guide med fem oppgaver som hukes av automatisk.
+- Nederst i menyen står det at alt lagres lokalt, med «Start på nytt» og «Avslutt».
 - **Tilpasset firmanavn:** `https://<din-demo>.netlify.app/?firma=Hansen%20Sug%20AS` viser mottakerens
   navn i appen og på PDF-rapporten. Navnet huskes til `?firma=` brukes tomt.
 
@@ -79,8 +82,8 @@ Demo-innlogginger (settes i `config.ts` under `users`):
 
 | Brukernavn | Rolle | Ser |
 |---|---|---|
-| `kontorbruker` | Kontor | Alt: I dag, Jobber, Kunder, Biler, Rapporter |
-| `sjåførbruker` | Sjåfør | Egne oppdrag (koblet til sjåfør via `driverId`) |
+| `kontorbruker` | Bedrift | Alt: Oversikt, Jobber, Sjåfør, Kunder, Rapporter, Oppsett |
+| `sjåførbruker` | Sjåfør | Bare sin egen dag (koblet til sjåfør via `driverId`) |
 | `kundebruker` | Kunde | Kundeportalen for sin kunde (koblet via `clientId`) |
 
 Passordene står ikke i repoet. `config.ts` har bare en SHA-256-hash (`passwordHash`). Slik bytter du passord:
@@ -94,7 +97,7 @@ Innloggingen er bare for demo (alt kjører i nettleseren) og huskes til man logg
 
 ## Språk (norsk / engelsk)
 
-Språkvelgeren **NO | EN** står i toppmenyen og på innloggingssiden, og valget huskes i nettleseren.
+Språkvelgeren **NO | EN** står i menyen og på startsiden, og valget huskes i nettleseren.
 
 - All tekst i grensesnittet slås opp med `tr('Norsk tekst')`. Engelsk oversettelse ligger i
   `src/i18n/en.ts`, med norsk tekst som nøkkel. Mangler en oversettelse, vises norsk.
@@ -105,19 +108,20 @@ Språkvelgeren **NO | EN** står i toppmenyen og på innloggingssiden, og valget
 ## Kunder og bestillinger
 
 - **Kunder** (admin): kunderegister med kontaktinfo og adresse. Herfra kan kontoret legge inn oppdrag for kunden.
-- **Kundeportalen**: kunden ser egne bestillinger og oppdrag med status (Venter på godkjenning, Avvist,
-  Bekreftet, Planlagt, Pågår og Utført), fremdrift og dokumentasjon. Kunden kan bestille nytt og trekke tilbake
-  bestillinger som ikke er godkjent.
-- **Godkjenning**: bestillinger fra kunder vises som «Ny bestilling» i liste og kart under Jobber (med tall på
-  fanen). Kontoret kan godta (og sette på bil og sjåfør med en gang) eller avvise med begrunnelse, som kunden
-  ser i portalen.
+- **Kundeportalen**: kunden følger dagens jobber som en pakkesporing (Bekreftet → Planlagt → På vei →
+  Utført → Rapport klar), ser alle **varsler** de har fått, bestiller nytt, trekker tilbake bestillinger
+  som ikke er godkjent og laster ned rapporten (PDF) for utførte jobber.
+- **Godkjenning**: nye bestillinger vises under «Trenger deg» på oversikten og som «Ny bestilling» under
+  Jobber. Kontoret kan godta (og sette på bil og sjåfør med en gang) eller avvise med begrunnelse. Kunden får
+  beskjed med en gang.
 - Kontoret kan fortsatt legge inn oppdrag selv, også for kunder som ikke er i registeret (f.eks. telefonbestilling).
 
 ## Rapporter
 
 Kundene har sine egne fakturasystemer. **Rapporter** lager en PDF-oppsummering av utførte jobber
-(samleside og én side per jobb med statuspunkter, kjøreseddel og bilder) som legges ved fakturaen.
-Velg én jobb, eller flere jobber for samme kunde.
+(samleside og én side per jobb med tider, masser, mottak, kjøreseddel og bilder) som legges ved fakturaen.
+Velg én jobb, eller flere jobber for samme kunde. Kolonnen «Dokumentasjon» viser om noe mangler.
+Kunden kan også laste ned rapporten selv i portalen.
 
 ## Bilder
 
@@ -137,41 +141,58 @@ maks 1600 px og ca. 350 kB (lesbar tekst). PDF-er komprimeres også.
   iPhone/iPad bruker Apple Kart som standard, og valget huskes på enheten.
 - Plasseringen endres under «Rediger» på jobben (klikk eller dra nålen i skjemaets kart).
 
-## Kontoret: I dag
+## Meny
 
-Kontoret åpner på **I dag**:
+Menyen ligger til venstre (som i mTBM Tracker): Oversikt, så **Drift** (Jobber, Sjåfør), **Kunder**
+(Kunder, Rapporter) og **Innstillinger** (Oppsett, språk). Nederst står brukeren, Bedrift | Kunde og
+demoknappene. På mobil blir menyen en nedtrekksmeny bak menyknappen øverst til høyre.
 
-- **Trenger deg**: nye bestillinger fra kundeportalen (Godta / Avvis) og jobber uten sjåfør, som fordeles
-  med ett trykk på sjåførens navn. Bilen hentes fra sjåførens andre jobber i dag.
-- **Én kolonne per sjåfør** med dagens runde: hvor sjåføren er akkurat nå (på vei / på stedet), hva som
-  ligger i tanken, og hvor mange jobber som er ferdige.
-- **Jobber** har liste, kart og alle detaljer. **Biler** er oversikten over bilparken.
+## Bedrift: Oversikt
 
-## Biler og sjåfører
+- **Trenger deg**: nye bestillinger (Godta / Avvis), jobber uten sjåfør (fordel med ett trykk på navnet –
+  bilen hentes fra sjåførens andre jobber i dag) og ferdige jobber som mangler dokumentasjon (Fyll ut).
+- **Én kolonne per sjåfør** med dagens runde: hvor sjåføren er akkurat nå, hva som ligger i tanken og hvor
+  mange jobber som er ferdige. «Se som Ola» åpner sjåførsiden.
+- **Hendelser i dag**: alt som skjer, hvem som registrerte det, og hvilke beskjeder kundene har fått.
 
-- Biler (`vehicles`) og sjåfører (`drivers`) er adskilte lister i konfigfilen. Demoen har 2 av hver, og 2 kunder.
-- I hvert oppdrag velges **bil** og **sjåfør** hver for seg. Uten sjåfør er oppdraget en **Ny bestilling**,
-  med sjåfør er det **Aktivt**. Samme bil kan kjøres av forskjellige sjåfører på forskjellige oppdrag.
-- **Biler**: navn, type, reg.nr., status (på oppdrag, har jobber i dag, ledig) og hvem som er i bilen nå.
-  Fjernede biler beholdes i historikken, slik at gamle jobber og rapporter viser riktig bil.
-- I demoen velger sjåføren **«Hvem kjører i dag?»** og får opp jobbene sine. Med ekte innlogging er sjåføren gitt.
+## Sjåfør
 
-## Sjåføren: dagens runde
-
-Sjåføren kjører ofte en runde med flere jobber, og kan samle masser fra flere jobber før levering.
-Ingenting er påkrevd – sjåføren fyller ut det som er relevant.
+Sjåførsiden viser sjåførens app slik den ser ut på mobilen. På bedriftssiden velger man hvilken sjåfør man
+ser som. Logger en sjåfør inn med egen bruker, ser hen bare sin egen dag.
 
 - **Forsiden**: hvor mange jobber som er ferdige i dag (med m³ hentet og timer på stedet), **I tanken**,
   jobben nå med «Naviger», resten av dagen og det som er ferdig.
-- **På jobben**: tre store trykk – **Kjør hit**, **Jeg er fremme**, **Ferdig her** – som lagrer klokkeslettet.
-  Punktene kan tas i hvilken som helst rekkefølge, og trykk på et punkt for å endre tiden eller angre.
-  Kunden ser i portalen når sjåføren er på vei og på stedet.
-- **Hva ble gjort?** masse (foreslås ut fra oppdragstypen), mengde, bilder og kommentar. Lagres automatisk.
+- **På jobben**: **På vei · På stedet · Ferdig her · Levert** – trykk når det skjer, i hvilken som helst
+  rekkefølge. Tiden lagres, og trykk på et punkt for å endre tiden eller angre. Den store knappen nederst
+  viser det naturlige neste trykket (Kjør hit → Jeg er fremme → Ferdig her → Lever på mottak).
 - **I tanken**: «Ferdig her» på en jobb med masser legger den i tanken. **Lever på mottak** leverer én eller
   flere jobber samlet (blandet last): velg mottak, eventuelt kjøreseddelnummer og bilde av seddelen.
-  Alle jobbene i lasset blir ferdige på en gang, og rapportene er klare.
-- Jobber uten masser (spyling, inspeksjon) blir ferdige med en gang på «Ferdig her».
+  Alle jobbene i lasset blir ferdige på en gang. Jobber uten masser blir ferdige med en gang.
 - Arbeidstiden i rapporten regnes fra «På stedet» til «Ferdig på stedet».
+
+## Dokumentasjon – fleksibel, men komplett
+
+Dokumentasjonen er en sjekkliste på jobben: tid på stedet, masse og mengde, bilder, mottak, kjøreseddel
+og deklarasjonsnummer (farlig avfall), pluss kommentar.
+
+- **Sjåføren og kontoret** kan fylle ut hva som helst, når som helst – også i etterkant. Under Jobber kan
+  kontoret registrere fremdrift og fylle ut på vegne av sjåføren. Loggen viser hvem som registrerte hva.
+- **Ingenting hindrer at jobben avsluttes.** Det som mangler på ferdige jobber, vises under «Trenger deg»,
+  på jobben og under Rapporter, så det kan følges opp.
+- **Firmaet velger selv** under Oppsett hva som må være med.
+
+## Kundevarsler
+
+Kunden får beskjed automatisk når bestillingen er godkjent, jobben er planlagt (dato og sjåfør), sjåføren er
+på vei, er fremme, jobben er utført og rapporten er klar. Firmaet slår av og på hvert varsel under Oppsett og
+velger SMS, e-post eller begge. Varslene vises alltid i kundeportalen. I demoen sendes ingen SMS eller e-post.
+
+Loggen bygges av hendelsene på jobben (`steps` med dato og hvem), så den virker likt i demo og med database,
+uten ekstra tabeller. Valgene under Oppsett lagres i firmaoppsettet (`companies.settings`) i live-modus.
+
+## Oppsett
+
+Varsler til kunden, krav til dokumentasjon, bilparken (legg til, rediger og fjern biler) og sjåførene.
 
 ## Struktur
 
@@ -183,12 +204,18 @@ src/lib/pdf.ts         PDF-jobbrapport (jsPDF, lastes først ved bruk)
 src/lib/photos.ts      bildekomprimering og genererte eksempelbilder
 src/lib/geo.ts         adressesøk og nærmeste adresse (Geonorge)
 src/lib/steps.ts       fremdrift (på vei, på stedet, i tanken, levert), tider
+src/lib/work.ts        handlinger: registrere fremdrift, ferdig her, levere, avslutte
+src/lib/docs.ts        dokumentasjon som sjekkliste og hva som mangler
+src/lib/events.ts      logg og kundevarsler
+src/lib/tour.ts        «Kom i gang»-guiden i demoen
 src/lib/fleet.ts       bilstatus utledet av oppdragene
 src/lib/auth.ts        demo-innlogging og roller
 src/i18n/              språk: tr()/trd() og engelsk ordbok (en.ts)
 src/views/Clients.tsx  kunderegister (admin)
 src/views/ClientPortal.tsx  kundeportal
-src/views/             I dag (Today), Jobber (Office), Kunder, Biler (Fleet), Sjåfør, Rapporter (Archive), Kundeportal
+src/views/             Oversikt (Overview), Jobber (Office), Sjåfør (Driver), Kunder, Rapporter (Archive), Oppsett (Settings), Kundeportal
+src/components/Work.tsx     fremdrift, dokumentasjon og levering (brukes av sjåfør og kontor)
+src/components/Tracker.tsx  kundens sporing og loggen
 src/components/        kart (Leaflet + Kartverket), jobbskjema, dialoger
 ```
 

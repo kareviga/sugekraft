@@ -3,16 +3,14 @@ import { config } from '../config';
 import { tr } from '../i18n';
 
 /*
- * Fremdrift for en jobb, registrert av sjåføren med ett trykk per punkt:
+ * Fremdrift for en jobb. Sjåføren – eller kontoret på vegne av sjåføren – registrerer
  *
- *   På vei  →  På stedet  →  Ferdig her  →  (Levert på mottak)  →  Ferdig
+ *   På vei · På stedet · Ferdig på stedet · Levert på mottak · Ferdig
  *
- * Ingenting er låst i rekkefølge: sjåføren kan hoppe over punkter, endre tider og angre.
- * Jobber med masser som skal leveres havner «i tanken» når sjåføren er ferdig på stedet.
- * Flere jobber kan leveres samlet på mottaket (blandet last) – da lukkes alle samtidig.
- * Jobber uten masser lukkes med en gang sjåføren er ferdig på stedet.
- *
- * «arbeid» og «kjortFra» er fra den gamle, faste rekkefølgen og vises bare for eldre jobber.
+ * med ett trykk, i hvilken rekkefølge som helst. Tidene kan endres og angres.
+ * Jobber med masser som skal leveres havner «i tanken» når de er ferdige på stedet, og blir
+ * ferdige når lasset leveres (flere jobber kan leveres samlet). Jobber uten masser blir ferdige
+ * med en gang. Kontorets hendelser (godkjent, planlagt …) ligger i lib/events.ts.
  */
 
 export interface StepDef {
@@ -27,8 +25,11 @@ const def = (key: StepKey, no: string): StepDef => ({
   },
 });
 
-/** Alle punkter i visningsrekkefølge */
-export const STEPS: StepDef[] = [
+/** Alle hendelser med navn */
+const ALL: StepDef[] = [
+  def('godkjent', 'Bestilling godkjent'),
+  def('avvist', 'Bestilling avvist'),
+  def('planlagt', 'Planlagt'),
   def('kjoring', 'På vei'),
   def('ankommet', 'På stedet'),
   def('arbeid', 'Startet arbeid'),
@@ -37,7 +38,10 @@ export const STEPS: StepDef[] = [
   def('deponi', 'Levert på mottak'),
   def('ferdig', 'Ferdig'),
 ];
-export const stepLabel = (k: StepKey) => STEPS.find(s => s.key === k)!.label;
+export const stepLabel = (k: StepKey) => ALL.find(s => s.key === k)!.label;
+
+/** Punktene fra utførelsen, i visningsrekkefølge (rapport og tidslinje) */
+export const STEPS: StepDef[] = ALL.filter(s => !['godkjent', 'avvist', 'planlagt'].includes(s.key));
 
 /** De tre punktene sjåføren trykker på ute hos kunden */
 export const FIELD_STEPS: StepKey[] = ['kjoring', 'ankommet', 'fullfort'];
@@ -47,7 +51,7 @@ const noMass = (j: Job) => !!config.massTypes.find(m => m.name === j.massType)?.
 /** Skal massene leveres på mottak? (masse er valgt og er ikke «ingen masse») */
 export const needsDepot = (j: Job) => !!j.massType && !noMass(j);
 
-/** Registrerte punkter, i rekkefølge */
+/** Registrerte punkter fra utførelsen, i rekkefølge */
 export const stepsFor = (j: Job) => STEPS.filter(s => j.steps[s.key]);
 export const lastStep = (j: Job) => [...stepsFor(j)].reverse()[0];
 
@@ -99,7 +103,7 @@ const toMin = (t: string) => {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
 };
-/** Total tid fra «På vei» (eller første punkt) til siste punkt, i timer */
+/** Total tid fra første til siste punkt i utførelsen, i timer */
 export function totalHours(j: Job) {
   const s = stepsFor(j);
   const a = s[0] && j.steps[s[0].key]!.time;
@@ -110,7 +114,7 @@ export function totalHours(j: Job) {
   return d / 60;
 }
 
-/** Forslag til masse ut fra oppdragstypen (sjåføren kan endre) */
+/** Forslag til masse ut fra oppdragstypen (kan endres) */
 const GUESS: [RegExp, string][] = [
   [/septik/i, 'Septikslam'],
   [/tett tank/i, 'Avløpsvann (tett tank)'],

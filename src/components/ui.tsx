@@ -4,12 +4,8 @@ import { config } from '../config';
 import { onToast, type ToastAction } from '../lib/toast';
 import { photoSrc } from '../lib/photos';
 import { stage, STAGE_LABEL } from '../lib/steps';
-import { STATUS_LABEL, type Job, type Status } from '../types';
+import type { Job, Status } from '../types';
 import { tr } from '../i18n';
-
-export function Pill({ status }: { status: Status }) {
-  return <span className={`pill ${status}`}>{tr(STATUS_LABEL[status])}</span>;
-}
 
 /** Hvor langt jobben har kommet: Ikke fordelt, Planlagt, På vei, På stedet, I tanken, Ferdig */
 export function StagePill({ j }: { j: Job }) {

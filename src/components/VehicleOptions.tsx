@@ -1,7 +1,7 @@
 import { config } from '../config';
 import { useJobs, useVehicles } from '../store';
 import { driverBusy } from '../lib/fleet';
-import { underway } from '../lib/steps';
+import { inTank, underway } from '../lib/steps';
 import { tr, trd } from '../i18n';
 
 /** <option>-er for biler i bilparken. Viser om bilen er på oppdrag nå. «current» tas med selv om bilen er tatt ut. */
@@ -13,7 +13,7 @@ export function VehicleOptions({ exceptJob, current }: { exceptJob?: string; cur
       {vehicles
         .filter(c => c.active !== false || c.id === current)
         .map(c => {
-          const busy = jobs.find(j => j.car === c.id && underway(j) && j.id !== exceptJob);
+          const busy = jobs.find(j => j.car === c.id && underway(j) && !inTank(j) && j.id !== exceptJob);
           return (
             <option key={c.id} value={c.id}>
               {c.name} – {trd(c.type)}

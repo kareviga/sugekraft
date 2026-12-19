@@ -33,6 +33,21 @@ export interface MassType {
 
 export type Role = 'admin' | 'driver' | 'client';
 
+/** Hendelser kunden kan få beskjed om (se lib/events.ts) */
+export type NotifyKey = 'godkjent' | 'planlagt' | 'kjoring' | 'ankommet' | 'fullfort' | 'ferdig';
+/** Det som dokumenterer en jobb (se lib/docs.ts) */
+export type DocKey = 'tider' | 'masse' | 'bilder' | 'mottak' | 'kjoreseddel' | 'deklarasjon';
+
+/** Firmaets valg under Oppsett. Lagres i firmaoppsettet (live) eller i nettleseren (demo). */
+export interface Settings {
+  /** Hvilke hendelser kunden får beskjed om */
+  notify: Record<NotifyKey, boolean>;
+  /** Hvordan kunden får beskjed (i tillegg til kundeportalen) */
+  channel: 'sms' | 'epost' | 'begge';
+  /** Hva som må være med for at jobben er ferdig dokumentert. Hindrer aldri at jobben avsluttes. */
+  require: Record<DocKey, boolean>;
+}
+
 /**
  * Demo-innlogginger. driverId kobler til en sjåfør, clientId til en kunde i kunderegisteret (se data/seed.ts).
  * Passord lagres bare som SHA-256-hash. Lag ny hash med:  node scripts/hash-password.mjs "passord"
@@ -86,6 +101,8 @@ export interface AppConfig {
   units: string[];
   depots: string[];
   jobPrefix: string;
+  /** Standardvalg for varsler og dokumentasjon (kan endres under Oppsett) */
+  settings: Settings;
   /** Engelske navn på data over (tjenester, masser, deponier, enheter, biltyper). Mangler et navn, vises norsk. */
   translations: { en: Record<string, string> };
   /** Endre nøkkelen for å tvinge fram nye eksempeldata hos alle som har åpnet demoen før. */
@@ -183,6 +200,12 @@ export const config: AppConfig = {
 
   jobPrefix: 'J',
 
+  settings: {
+    notify: { godkjent: true, planlagt: true, kjoring: true, ankommet: true, fullfort: true, ferdig: true },
+    channel: 'sms',
+    require: { tider: true, masse: true, bilder: true, mottak: true, kjoreseddel: true, deklarasjon: true },
+  },
+
   translations: {
     en: {
       // oppdragstyper
@@ -228,5 +251,5 @@ export const config: AppConfig = {
       'Slamsuger (reserve)': 'Vacuum tanker (spare)',
     },
   },
-  storageKey: 'sugekraft-demo-v9',
+  storageKey: 'sugekraft-demo-v10',
 };

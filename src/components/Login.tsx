@@ -31,23 +31,32 @@ export function Login() {
         <section className="loginside" aria-hidden="true">
           <div className="ls-brand">
             <span className="ls-logo">
-              <Logo size={44} />
+              <Logo size={40} />
             </span>
             <b>{config.company.name}</b>
           </div>
           <div>
-            <h1>{tr('Hele dagen på ett sted – fra bestilling til rapport.')}</h1>
-            <ul>
-              <li>
-                <Icon name="check" size={18} /> {tr('Kontoret ser hvor alle er, og fordeler med ett trykk')}
-              </li>
-              <li>
-                <Icon name="check" size={18} /> {tr('Sjåføren trykker seg gjennom runden på mobilen')}
-              </li>
-              <li>
-                <Icon name="check" size={18} /> {tr('Kunden ser når bilen er på vei, og får rapporten')}
-              </li>
-            </ul>
+            <h1>{tr('Fra bestilling til rapport – med kunden oppdatert hele veien.')}</h1>
+            <ol className="howto">
+              {(
+                [
+                  ['inbox', 'Bestilling', 'Kunden bestiller i portalen, eller kontoret legger inn jobben.'],
+                  ['users', 'Planlegging', 'Kontoret gir jobben til en sjåfør med ett trykk.'],
+                  ['truck', 'Utførelse', 'Sjåføren trykker «På vei», «På stedet» og «Ferdig». Kunden får beskjed automatisk.'],
+                  ['file', 'Rapport', 'Tider, masser, mottak og bilder samlet i én PDF – klar til fakturering.'],
+                ] as const
+              ).map(([icon, title, text]) => (
+                <li key={title}>
+                  <span className="howto-ic">
+                    <Icon name={icon} size={18} />
+                  </span>
+                  <span>
+                    <b>{tr(title)}</b>
+                    <small>{tr(text)}</small>
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
           <small>
             {tr('Drevet av')} {config.appName}
@@ -65,22 +74,21 @@ export function Login() {
             </div>
             <div>
               <h2>{tr('Prøv appen')}</h2>
-              <p className="muted">{tr('Velg hvem du vil være. Du kan bytte rolle når som helst.')}</p>
+              <p className="muted">{tr('Velg en side. Du kan bytte mellom bedrift og kunde når som helst.')}</p>
             </div>
             <div className="rolecards">
               {(
                 [
-                  ['admin', 'map', tr('Planlegg jobber, godta bestillinger og fordel bil og sjåfør.')],
-                  ['driver', 'truck', tr('Velg sjåfør, kjør dagens runde og lever masser på mottak.')],
-                  ['client', 'users', tr('Bestill en jobb og følg den fra bestilling til ferdig.')],
+                  ['admin', 'building', tr('Bedrift'), tr('Kontor og sjåfør: planlegg, fordel og følg jobbene – og se sjåførens app.')],
+                  ['client', 'user', tr('Kunde'), tr('Bestill, følg jobben som en pakkesporing og få beskjed automatisk.')],
                 ] as const
-              ).map(([role, icon, text]) => (
+              ).map(([role, icon, title, text]) => (
                 <button key={role} type="button" className="rolecard" onClick={() => loginDemo(role)}>
                   <span className="rc-ic">
                     <Icon name={icon} size={24} />
                   </span>
                   <span className="rc-txt">
-                    <b>{tr('Prøv som {r}', { r: tr(ROLE_LABEL[role]).toLowerCase() })}</b>
+                    <b>{tr('Prøv som {r}', { r: title.toLowerCase() })}</b>
                     <small>{text}</small>
                   </span>
                   <Icon name="chevron" size={18} />

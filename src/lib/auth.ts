@@ -140,4 +140,4 @@ export function useAuthReady(): boolean {
   return useSyncExternalStore(sub, () => ready);
 }
 
-export const ROLE_LABEL = { admin: 'Kontor', driver: 'Sjåfør', client: 'Kunde' } as const;
+export const ROLE_LABEL = { admin: 'Bedrift', driver: 'Sjåfør', client: 'Kunde' } as const;

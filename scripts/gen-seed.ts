@@ -74,7 +74,7 @@ jobs.forEach(j => {
       [
         q(id), q(COMPANY), num(j.id), q(j.status), q(clientId(j.clientId)), q(j.customer), q(j.contact), q(j.phone), q(j.address), q(j.place), j.lat, j.lon, q(j.pin),
         q(j.service), q(j.ref), rel(j.date), q(j.time), q(vehicleId(j.car)), q(driverId(j.driver)), q(j.note), q(j.urgent), q(j.request), q(j.requestNote),
-        q(j.orderedBy), relTs(j.orderedAt), q(j.massType), j.amount ? j.amount : 'null', q(j.unit), q(j.disposal), q(j.start), q(j.end), json(j.steps),
+        q(j.orderedBy), relTs(j.orderedAt), q(j.massType), j.amount ? j.amount : 'null', q(j.unit), q(j.disposal), q(j.start), q(j.end), json(Object.fromEntries(Object.entries(j.steps).map(([k, v]) => [k, v && { ...v, date: undefined }]))),
         q(j.ticketNo), q(j.decl), q(j.comment), q(j.driverName), rel(j.closedAt), q(j.invoiced), rel(j.invoicedAt),
       ].join(', ') +
       ');',
