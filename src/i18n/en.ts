@@ -851,4 +851,16 @@ export const en: Record<string, string> = {
   'SMS': 'Text message',
   'mottak': 'the facility',
   'valgfritt': 'optional',
+  // enklere sjåførside og oversikt
+  'Alle jobber': 'All jobs',
+  'Alt er i orden.': 'All good.',
+  'Bytt til Kunde og se varslene': 'Switch to Customer and see the notifications',
+  'Gi jobben uten sjåfør til Ola eller Kari': 'Give the unassigned job to Ola or Kari',
+  'Godta den nye bestillingen under «Trenger deg»': 'Accept the new order under “Needs you”',
+  'Kom i gang': 'Get started',
+  'Kundene får beskjed automatisk': 'Customers are notified automatically',
+  'Siste hendelser': 'Latest events',
+  'Sjåførene': 'Drivers',
+  '{a} av {b} gjort': '{a} of {b} done',
+  'Åpne Sjåfør og kjør en jobb': 'Open Driver and do a job',
 };

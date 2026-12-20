@@ -149,25 +149,30 @@ demoknappene. På mobil blir menyen en nedtrekksmeny bak menyknappen øverst til
 
 ## Bedrift: Oversikt
 
+Bare det viktigste, i én kolonne:
+
+- **Kom i gang** (demo): én linje med neste oppgave i guiden og «Vis meg».
 - **Trenger deg**: nye bestillinger (Godta / Avvis), jobber uten sjåfør (fordel med ett trykk på navnet –
   bilen hentes fra sjåførens andre jobber i dag) og ferdige jobber som mangler dokumentasjon (Fyll ut).
-- **Én kolonne per sjåfør** med dagens runde: hvor sjåføren er akkurat nå, hva som ligger i tanken og hvor
-  mange jobber som er ferdige. «Se som Ola» åpner sjåførsiden.
-- **Hendelser i dag**: alt som skjer, hvem som registrerte det, og hvilke beskjeder kundene har fått.
+- **Sjåførene**: én linje per sjåfør med hvor de er nå og hvor mange jobber som er ferdige.
+  Trykk på en sjåfør for å se sjåførens jobber.
+- **Siste hendelser**: de siste hendelsene og om kunden fikk beskjed. «Vis alle» viser hele dagen.
 
 ## Sjåfør
 
-Sjåførsiden viser sjåførens app slik den ser ut på mobilen. På bedriftssiden velger man hvilken sjåfør man
-ser som. Logger en sjåfør inn med egen bruker, ser hen bare sin egen dag.
+Sjåførsiden er en liste over jobbene. Trykk på en jobb for å åpne den. På bedriftssiden velger man øverst
+hvilken sjåfør man ser som. Logger en sjåfør inn med egen bruker, ser hen bare sine egne jobber.
 
-- **Forsiden**: hvor mange jobber som er ferdige i dag (med m³ hentet og timer på stedet), **I tanken**,
-  jobben nå med «Naviger», resten av dagen og det som er ferdig.
-- **På jobben**: **På vei · På stedet · Ferdig her · Levert** – trykk når det skjer, i hvilken som helst
-  rekkefølge. Tiden lagres, og trykk på et punkt for å endre tiden eller angre. Den store knappen nederst
-  viser det naturlige neste trykket (Kjør hit → Jeg er fremme → Ferdig her → Lever på mottak).
-- **I tanken**: «Ferdig her» på en jobb med masser legger den i tanken. **Lever på mottak** leverer én eller
-  flere jobber samlet (blandet last): velg mottak, eventuelt kjøreseddelnummer og bilde av seddelen.
-  Alle jobbene i lasset blir ferdige på en gang. Jobber uten masser blir ferdige med en gang.
+- **Listen**: dagens jobber (det som gjenstår først, så det som ligger i tanken, så det som er ferdig) og
+  kommende dager. Jobben som pågår, er markert.
+- **På jobben**: Naviger / Ring, og **På vei · På stedet · Ferdig her · Levert** – trykk når det skjer, i
+  hvilken som helst rekkefølge. Tiden lagres, og trykk på et punkt for å endre tiden eller angre. Den store
+  knappen nederst viser det naturlige neste trykket. Under ligger dokumentasjonen.
+- Når jobben er ferdig på stedet eller levert, går appen tilbake til listen.
+- **I tanken**: «Ferdig her» på en jobb med masser legger den i tanken. **Lever på mottak** (fra en av
+  jobbene i tanken) leverer én eller flere jobber samlet (blandet last): velg mottak, eventuelt
+  kjøreseddelnummer og bilde av seddelen. Alle jobbene i lasset blir ferdige på en gang.
+  Jobber uten masser blir ferdige med en gang.
 - Arbeidstiden i rapporten regnes fra «På stedet» til «Ferdig på stedet».
 
 ## Dokumentasjon – fleksibel, men komplett

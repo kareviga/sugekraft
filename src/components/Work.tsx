@@ -49,8 +49,9 @@ export function NotifyHint({ j }: { j: Job }) {
 /**
  * Fremdriften som store fliser. bar: vis også neste trykk som stor knapp nederst (sjåførens mobil).
  * tank: jobbene som ligger i samme tank (for samlet levering).
+ * onDone: kalles når jobben er ferdig på stedet eller levert (sjåføren går tilbake til listen).
  */
-export function StatusTiles({ j, by, tank, bar }: { j: Job; by: Actor; tank: Job[]; bar?: boolean }) {
+export function StatusTiles({ j, by, tank, bar, onDone }: { j: Job; by: Actor; tank: Job[]; bar?: boolean; onDone?: () => void }) {
   const [edit, setEdit] = useState<StepKey | null>(null);
   const [ask, setAsk] = useState(false);
   const [deliverOpen, setDeliverOpen] = useState(false);
@@ -66,8 +67,10 @@ export function StatusTiles({ j, by, tank, bar }: { j: Job; by: Actor; tank: Job
     }
     if (closed) return;
     if (k === 'fullfort') {
-      if (j.massType) finishHere(j, by);
-      else setAsk(true);
+      if (j.massType) {
+        finishHere(j, by);
+        onDone?.();
+      } else setAsk(true);
     } else if (k === 'deponi') setDeliverOpen(true);
     else registerStep(j, k, by);
   };
@@ -98,8 +101,8 @@ export function StatusTiles({ j, by, tank, bar }: { j: Job; by: Actor; tank: Job
         </div>
       )}
       {edit && <StepEdit j={j} k={edit} onClose={() => setEdit(null)} />}
-      {ask && <FinishDialog j={j} by={by} onClose={() => setAsk(false)} />}
-      {deliverOpen && <DeliverDialog tank={tank.some(x => x.id === j.id) ? tank : [j, ...tank]} by={by} onClose={() => setDeliverOpen(false)} />}
+      {ask && <FinishDialog j={j} by={by} onClose={() => setAsk(false)} onDone={onDone} />}
+      {deliverOpen && <DeliverDialog tank={tank.some(x => x.id === j.id) ? tank : [j, ...tank]} by={by} onClose={() => setDeliverOpen(false)} onDone={onDone} />}
     </>
   );
 }
@@ -196,7 +199,7 @@ export function MassFields({ j, set }: { j: Job; set: (p: Partial<Job>) => void 
 }
 
 /** Spør hva som ble hentet når «Ferdig her» trykkes uten at masse er valgt */
-function FinishDialog({ j, by, onClose }: { j: Job; by: Actor; onClose: () => void }) {
+function FinishDialog({ j, by, onClose, onDone }: { j: Job; by: Actor; onClose: () => void; onDone?: () => void }) {
   const [draft, setDraft] = useState<Job>({ ...j, massType: j.massType || guessMass(j.service) });
   return (
     <Modal
@@ -212,6 +215,7 @@ function FinishDialog({ j, by, onClose }: { j: Job; by: Actor; onClose: () => vo
             onClick={() => {
               finishHere(j, by, { massType: draft.massType, amount: draft.amount, unit: draft.unit });
               onClose();
+              onDone?.();
             }}
           >
             {needsDepot(draft) ? tr('Legg i tanken') : tr('Ferdig')}

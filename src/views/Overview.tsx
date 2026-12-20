@@ -11,21 +11,21 @@ import { needsFollowUp } from '../lib/docs';
 import { todayEvents } from '../lib/events';
 import { inTank, stage, STAGE_LABEL, underway } from '../lib/steps';
 import { toast } from '../lib/toast';
+import { cx, dayOffset, isNoMass, num, relDay } from '../lib/utils';
 import { told } from '../lib/work';
-import { cx, dayOffset, isNoMass, num, relDay, vehicle } from '../lib/utils';
 import type { Job, View } from '../types';
 import { locale, tr, trd } from '../i18n';
 
 /*
- * Bedrift: Oversikt. Det viktigste først:
- *  1. Kom i gang (demo)
- *  2. Trenger deg – nye bestillinger, jobber uten sjåfør og ferdige jobber som mangler dokumentasjon
- *  3. Sjåførene i dag – hvor de er nå, runden og hva som ligger i tanken
- *  4. Hendelser i dag – alt som skjer, og hvilke beskjeder kundene har fått
+ * Bedrift: Oversikt – bare det viktigste, i én kolonne:
+ *  1. Trenger deg – nye bestillinger, jobber uten sjåfør og ferdige jobber som mangler dokumentasjon
+ *  2. Sjåførene – én linje per sjåfør med hvor de er nå (trykk for å se sjåførens jobber)
+ *  3. Siste hendelser – det som har skjedd, og hvilke beskjeder kundene har fått
  */
 
 const byTime = (a: Job, b: Job) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99');
 const cubic = (list: Job[]) => list.reduce((a, j) => a + (j.unit === 'm³' && !isNoMass(j) ? +j.amount || 0 : 0), 0);
+const FEED = 4;
 
 export function Overview({
   jobs,
@@ -50,7 +50,6 @@ export function Overview({
   const round = jobs.filter(j => (j.status === 'aktiv' && j.date <= today) || (j.status === 'ferdig' && j.closedAt === today));
   const finished = round.filter(j => j.status === 'ferdig' || inTank(j));
   const events = todayEvents([...jobs, ...requests]);
-  const sentToday = events.filter(e => e.cust).length;
   const todo = requests.length + unassigned.length + lacking.length;
   const h = new Date().getHours();
   const hello = h < 10 ? tr('God morgen') : h < 17 ? tr('God dag') : tr('God kveld');
@@ -66,11 +65,18 @@ export function Overview({
     updateJob(j.id, { driver: driverId, car: j.car || carFor(driverId) }, true);
     toast(tr('{id} er lagt i runden til {d}.', { id: j.no, d: d.name }) + told(j, 'planlagt'));
   };
+  const line = (j: Job) => (
+    <>
+      <b>{j.customer}</b>
+      <small>
+        {trd(j.service)} · {relDay(j.date)}
+        {j.time ? ` ${tr('kl.')} ${j.time}` : ''}
+      </small>
+    </>
+  );
 
   return (
     <div className="page overview">
-      <Guide go={go} />
-
       <div className="pagehead">
         <div>
           <h2>{hello}</h2>
@@ -85,173 +91,128 @@ export function Overview({
         </button>
       </div>
 
-      <div className="ov-grid">
-        <div className="ov-main">
-          <section className="card" id="trenger">
-            <div className="cardhead">
-              <h3>{tr('Trenger deg')}</h3>
-              {todo > 0 && <span className="count">{todo}</span>}
-            </div>
-            {todo === 0 ? (
-              <p className="allgood">
-                <Icon name="check" size={18} /> {tr('Alt er i orden. Ingen nye bestillinger, alle jobber er fordelt og dokumentert.')}
-              </p>
-            ) : (
-              <ul className="todo">
-                {requests.map(j => (
-                  <li key={j.id}>
-                    <button className="td-main" onClick={() => openJob(j.id)}>
-                      <StagePill j={j} />
-                      <span>
-                        <b>{j.customer}</b>
-                        <small>
-                          {trd(j.service)} · {relDay(j.date)}
-                          {j.time ? ` ${tr('kl.')} ${j.time}` : ''} · {j.address}
-                        </small>
-                      </span>
-                    </button>
-                    <span className="td-actions">
-                      <button className="btn small finish" onClick={() => setReq({ j, decline: false })}>
-                        {tr('Godta')}
-                      </button>
-                      <button className="btn small alt" onClick={() => setReq({ j, decline: true })}>
-                        {tr('Avvis')}
-                      </button>
-                    </span>
-                  </li>
-                ))}
-                {unassigned.map(j => (
-                  <li key={j.id}>
-                    <button className="td-main" onClick={() => openJob(j.id)}>
-                      <StagePill j={j} />
-                      <span>
-                        <b>{j.customer}</b>
-                        <small>
-                          {trd(j.service)} · {relDay(j.date)}
-                          {j.time ? ` ${tr('kl.')} ${j.time}` : ''} · {j.address}
-                        </small>
-                      </span>
-                    </button>
-                    <span className="td-actions">
-                      <small className="muted">{tr('Gi til')}</small>
-                      {config.drivers.map(d => (
-                        <button key={d.id} className="btn small alt" onClick={() => assign(j, d.id)}>
-                          {d.name.split(' ')[0]}
-                        </button>
-                      ))}
-                    </span>
-                  </li>
-                ))}
-                {lacking.map(({ j, miss }) => (
-                  <li key={j.id}>
-                    <button className="td-main" onClick={() => openJob(j.id)}>
-                      <span className="chip warn">{tr('Mangler dok.')}</span>
-                      <span>
-                        <b>{j.customer}</b>
-                        <small>
-                          {trd(j.service)} · {relDay(j.date)} · {tr('Mangler')}: {miss.map(m => m.label.toLowerCase()).join(', ')}
-                        </small>
-                      </span>
-                    </button>
-                    <span className="td-actions">
-                      <button className="btn small alt" onClick={() => openJob(j.id)}>
-                        {tr('Fyll ut')}
-                      </button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+      <Guide go={go} />
 
-          <div className="lanes">
-            {config.drivers.map(d => {
-              const mine = round.filter(j => j.driver === d.id);
-              const order = [...mine].sort((a, b) => (a.status === 'ferdig' ? 0 : inTank(a) ? 1 : 2) - (b.status === 'ferdig' ? 0 : inTank(b) ? 1 : 2) || byTime(a, b));
-              const open = mine.filter(j => j.status === 'aktiv' && !inTank(j)).sort(byTime);
-              const now = open.find(underway);
-              const tank = mine.filter(inTank);
-              const done = mine.filter(j => j.status === 'ferdig' || inTank(j)).length;
-              const car = vehicle((now ?? open[0] ?? mine[0])?.car ?? carFor(d.id));
-              const s = now ? stage(now) : null;
-              const since = now && (now.steps.ankommet ?? now.steps.kjoring)?.time;
-              return (
-                <section key={d.id} className="card lane">
-                  <header className="lane-head">
-                    <Avatar name={d.name} size={40} />
-                    <div>
-                      <b>{d.name}</b>
-                      <small className="muted">
-                        {car ? `${car.name} · ` : ''}
-                        {mine.length ? tr('{a} av {b} ferdig', { a: done, b: mine.length }) : tr('Ingen jobber i dag')}
-                      </small>
-                    </div>
-                    <button className="link small" onClick={() => showDriver(d.id)}>
-                      {tr('Se som {n}', { n: d.name.split(' ')[0] })}
-                    </button>
-                  </header>
-                  <p className={cx('lane-now', s ?? (open.length ? 'planlagt' : 'ledig'))}>
-                    {now ? (
-                      <>
-                        <b>{tr(STAGE_LABEL[s!])}</b> · {now.customer}
-                        {since ? <span className="muted"> · {tr('siden {t}', { t: since })}</span> : null}
-                      </>
-                    ) : open.length ? (
-                      <>
-                        <b>{tr('Neste')}</b> · {open[0].time ? `${open[0].time} ` : ''}
-                        {open[0].customer}
-                      </>
-                    ) : (
-                      <b>{mine.length ? tr('Ferdig for i dag') : tr('Ledig')}</b>
-                    )}
-                  </p>
-                  {order.length > 0 && (
-                    <ul className="lane-list">
-                      {order.map(j => (
-                        <li key={j.id}>
-                          <button onClick={() => openJob(j.id)} className={cx(j.status === 'ferdig' && 'isdone')}>
-                            <span className="ll-time">{j.time || '–'}</span>
-                            <span className="ll-text">
-                              {j.customer}
-                              <small>{trd(j.service)}</small>
-                            </span>
-                            <StagePill j={j} />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {tank.length > 0 && (
-                    <p className="lane-tank">
-                      <Icon name="drop" size={15} /> {tr('I tanken')}: {tank.map(j => j.customer).join(', ')}
-                      {cubic(tank) > 0 && ` · ${num(cubic(tank))} m³`}
-                    </p>
-                  )}
-                </section>
-              );
-            })}
-          </div>
+      <section className="card" id="trenger">
+        <div className="cardhead">
+          <h3>{tr('Trenger deg')}</h3>
+          {todo > 0 && <span className="count">{todo}</span>}
         </div>
+        {todo === 0 ? (
+          <p className="allgood">
+            <Icon name="check" size={18} /> {tr('Alt er i orden.')}
+          </p>
+        ) : (
+          <ul className="todo">
+            {requests.map(j => (
+              <li key={j.id}>
+                <button className="td-main" onClick={() => openJob(j.id)}>
+                  <StagePill j={j} />
+                  <span>{line(j)}</span>
+                </button>
+                <span className="td-actions">
+                  <button className="btn small finish" onClick={() => setReq({ j, decline: false })}>
+                    {tr('Godta')}
+                  </button>
+                  <button className="btn small alt" onClick={() => setReq({ j, decline: true })}>
+                    {tr('Avvis')}
+                  </button>
+                </span>
+              </li>
+            ))}
+            {unassigned.map(j => (
+              <li key={j.id}>
+                <button className="td-main" onClick={() => openJob(j.id)}>
+                  <StagePill j={j} />
+                  <span>{line(j)}</span>
+                </button>
+                <span className="td-actions">
+                  <small className="muted">{tr('Gi til')}</small>
+                  {config.drivers.map(d => (
+                    <button key={d.id} className="btn small alt" onClick={() => assign(j, d.id)}>
+                      {d.name.split(' ')[0]}
+                    </button>
+                  ))}
+                </span>
+              </li>
+            ))}
+            {lacking.map(({ j, miss }) => (
+              <li key={j.id}>
+                <button className="td-main" onClick={() => openJob(j.id)}>
+                  <span className="chip warn">{tr('Mangler dok.')}</span>
+                  <span>
+                    <b>{j.customer}</b>
+                    <small>
+                      {trd(j.service)} · {tr('Mangler')}: {miss.map(m => m.label.toLowerCase()).join(', ')}
+                    </small>
+                  </span>
+                </button>
+                <span className="td-actions">
+                  <button className="btn small alt" onClick={() => openJob(j.id)}>
+                    {tr('Fyll ut')}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-        <aside className="card ov-feed">
-          <div className="cardhead">
-            <h3>{tr('Hendelser i dag')}</h3>
-            {sentToday > 0 && (
-              <span className="told-count">
-                <Icon name="bell" size={13} /> {tr('{n} kundevarsler', { n: sentToday })}
-              </span>
-            )}
-          </div>
-          <div className="feedwrap">
-            <EventList events={more ? events : events.slice(0, 8)} mode="office" onOpen={openJob} />
-            {events.length > 8 && (
-              <button className="link small" onClick={() => setMore(m => !m)}>
-                {more ? tr('Vis færre') : tr('Vis alle ({n})', { n: events.length })}
-              </button>
-            )}
-          </div>
-        </aside>
-      </div>
+      <section className="card">
+        <div className="cardhead">
+          <h3>{tr('Sjåførene')}</h3>
+        </div>
+        <ul className="drvrows">
+          {config.drivers.map(d => {
+            const mine = round.filter(j => j.driver === d.id);
+            const open = mine.filter(j => j.status === 'aktiv' && !inTank(j)).sort(byTime);
+            const now = open.find(underway);
+            const done = mine.filter(j => j.status === 'ferdig' || inTank(j)).length;
+            const s = now ? stage(now) : null;
+            const since = now && (now.steps.ankommet ?? now.steps.kjoring)?.time;
+            return (
+              <li key={d.id}>
+                <button onClick={() => showDriver(d.id)}>
+                  <Avatar name={d.name} size={38} />
+                  <span className="dr-who">
+                    <b>{d.name}</b>
+                    <small className={cx(s && `is-${s}`)}>
+                      {now
+                        ? `${tr(STAGE_LABEL[s!])} · ${now.customer}${since ? ` · ${tr('siden {t}', { t: since })}` : ''}`
+                        : open.length
+                          ? `${tr('Neste')}: ${open[0].time ? `${open[0].time} ` : ''}${open[0].customer}`
+                          : mine.length
+                            ? tr('Ferdig for i dag')
+                            : tr('Ingen jobber i dag')}
+                    </small>
+                  </span>
+                  {mine.length > 0 && <span className="dr-count">{tr('{a} av {b}', { a: done, b: mine.length })}</span>}
+                  <Icon name="chevron" size={16} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="card">
+        <div className="cardhead">
+          <h3>{tr('Siste hendelser')}</h3>
+          {events.some(e => e.cust) && (
+            <span className="told-count">
+              <Icon name="bell" size={13} /> {tr('Kundene får beskjed automatisk')}
+            </span>
+          )}
+        </div>
+        <div className="feedwrap">
+          <EventList events={more ? events : events.slice(0, FEED)} mode="office" onOpen={openJob} />
+          {events.length > FEED && (
+            <button className="link small" onClick={() => setMore(m => !m)}>
+              {more ? tr('Vis færre') : tr('Vis alle ({n})', { n: events.length })}
+            </button>
+          )}
+        </div>
+      </section>
 
       {form && (
         <JobForm

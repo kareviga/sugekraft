@@ -7,60 +7,47 @@ import { Icon } from './Icon';
 import { tr } from '../i18n';
 
 /*
- * «Kom i gang» i demoen: fem oppgaver som viser hele flyten fra bestilling til rapport.
- * Hukes av automatisk når de er gjort.
+ * «Kom i gang» i demoen: fem små oppgaver som viser hele flyten fra bestilling til rapport.
+ * Viser bare neste oppgave, så den tar lite plass. Oppgavene hukes av automatisk.
  */
 
 export function Guide({ go }: { go: (v: View) => void }) {
   const tour = useTour();
   if (isLive() || tour.hidden) return null;
-  const tasks: [TourKey, string, string, () => void][] = [
-    ['godta', tr('Godta den nye bestillingen'), tr('Under «Trenger deg» – kunden får beskjed med en gang.'), () => document.getElementById('trenger')?.scrollIntoView({ behavior: 'smooth' })],
-    ['fordel', tr('Gi en jobb til en sjåfør'), tr('Ett trykk på navnet. Jobben havner i sjåførens runde.'), () => document.getElementById('trenger')?.scrollIntoView({ behavior: 'smooth' })],
-    ['sjafor', tr('Kjør en jobb som sjåfør'), tr('Trykk «På vei», «På stedet» og «Ferdig her» på mobilen.'), () => go('sjafor')],
-    ['kunde', tr('Se hva kunden ser'), tr('Varsler og sporing av jobben – helt automatisk.'), () => loginDemo('client')],
-    ['rapport', tr('Last ned en rapport'), tr('PDF med tider, masser, mottak og bilder.'), () => go('rapporter')],
+  const toNeeds = () => document.getElementById('trenger')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const tasks: [TourKey, string, () => void][] = [
+    ['godta', tr('Godta den nye bestillingen under «Trenger deg»'), toNeeds],
+    ['fordel', tr('Gi jobben uten sjåfør til Ola eller Kari'), toNeeds],
+    ['sjafor', tr('Åpne Sjåfør og kjør en jobb'), () => go('sjafor')],
+    ['kunde', tr('Bytt til Kunde og se varslene'), () => loginDemo('client')],
+    ['rapport', tr('Last ned en rapport'), () => go('rapporter')],
   ];
   const n = tasks.filter(t => tour.done.includes(t[0])).length;
-  const all = n === tasks.length;
+  const next = tasks.find(t => !tour.done.includes(t[0]));
   return (
-    <section className={cx('card guide', all && 'alldone')}>
-      <header className="guide-head">
-        <span className="guide-ic">
-          <Icon name="spark" size={20} />
+    <section className={cx('guide', !next && 'alldone')}>
+      <span className="guide-ic">
+        <Icon name={next ? 'spark' : 'check'} size={18} />
+      </span>
+      <div className="guide-body">
+        <span className="guide-top">
+          <b>{next ? tr('Kom i gang') : tr('Du har prøvd hele flyten!')}</b>
+          <span className="guide-dots" aria-label={tr('{a} av {b} gjort', { a: n, b: tasks.length })}>
+            {tasks.map(([k]) => (
+              <i key={k} className={cx(tour.done.includes(k) && 'on')} />
+            ))}
+          </span>
         </span>
-        <div>
-          <h3>{all ? tr('Du har prøvd hele flyten!') : tr('Kom i gang – prøv hele flyten på et par minutter')}</h3>
-          <small className="muted">
-            {all ? tr('Fra bestilling til rapport, med kunden oppdatert hele veien.') : tr('{a} av {b} gjort. Oppgavene hukes av automatisk.', { a: n, b: tasks.length })}
-          </small>
-        </div>
-        <button className="link small" onClick={() => hideTour()}>
-          {tr('Skjul')}
-        </button>
-      </header>
-      <div className="bar">
-        <i style={{ width: `${(n / tasks.length) * 100}%` }} />
+        <small>{next ? `${n + 1}. ${next[1]}` : tr('Fra bestilling til rapport, med kunden oppdatert hele veien.')}</small>
       </div>
-      <ol className="guide-list">
-        {tasks.map(([k, title, text, run], i) => {
-          const ok = tour.done.includes(k);
-          return (
-            <li key={k} className={cx(ok && 'ok')}>
-              <span className="gl-no">{ok ? <Icon name="check" size={14} /> : i + 1}</span>
-              <span className="gl-text">
-                <b>{title}</b>
-                <small>{text}</small>
-              </span>
-              {!ok && (
-                <button className="btn small alt" onClick={run}>
-                  {tr('Vis meg')}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      {next && (
+        <button className="btn small" onClick={next[2]}>
+          {tr('Vis meg')}
+        </button>
+      )}
+      <button className="x" aria-label={tr('Skjul')} title={tr('Skjul')} onClick={() => hideTour()}>
+        ×
+      </button>
     </section>
   );
 }
