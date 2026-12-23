@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon';
 import { JobForm } from '../components/JobForm';
 import { JobMap } from '../components/JobMap';
 import { EventList, Tracker } from '../components/Tracker';
-import { Confirm, Lightbox, Modal, More, Thumbs } from '../components/ui';
+import { Confirm, Lightbox, Modal, More, Page, Thumbs } from '../components/ui';
 import { deleteJob, getClient, useClients } from '../store';
 import { clientStatus, type Tone } from '../lib/clientStatus';
 import { channelLabel, customerFeed, lastSeen, markSeen } from '../lib/events';
@@ -51,107 +51,104 @@ export function ClientPortal({ jobs, clientId }: { jobs: Job[]; clientId: string
   const today = dayOffset(0);
   const withStatus = mine.map(j => ({ j, s: clientStatus(j) }));
   const count = (f: (t: Tone) => boolean) => withStatus.filter(x => f(x.s.tone)).length;
-  const filt = TABS.find(t => t[0] === tab)![2];
+  const filt = TABS.find(t => t[0] === tab)?.[2] ?? (() => false);
   const list = withStatus.filter(x => filt(x.s.tone)).sort((a, b) => (tab === 'open' ? a.j.date.localeCompare(b.j.date) : b.j.date.localeCompare(a.j.date)));
   const todayJobs = mine.filter(j => j.status === 'aktiv' && j.date === today).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const unread = feed.filter(e => e.at > seen).length;
   const open = mine.find(j => j.id === view);
 
   return (
-    <div className="portal">
-      {!isLive() && !tour.hidden && tour.done.length < 5 && (
-        <p className="guidebar">
-          <Icon name="spark" size={16} /> {tr('Dette er kundens side. Varslene under kom automatisk da bedriften og sjåføren gjorde jobben. Bytt tilbake til «Bedrift» i menyen for å fortsette.')}
-        </p>
-      )}
-      <section className="portalhead">
-        <div>
-          <span className="eyebrow">{tr('Kundeportal')}</span>
-          <h2>{client.name}</h2>
-          <span className="muted">{tr('Bestill, følg jobben og last ned rapporter.')}</span>
-        </div>
-        <button className="btn big newbtn" onClick={() => setForm({})}>
+    <Page
+      className="portal"
+      title={tr('Mine jobber')}
+      sub={`${client.name} · ${tr('Bestill, følg jobbene og last ned rapporter.')}`}
+      actions={
+        <button className="btn" onClick={() => setForm({})}>
           <Icon name="plus" size={18} /> {tr('Ny bestilling')}
         </button>
-      </section>
+      }
+    >
+      {!isLive() && !tour.hidden && tour.done.length < 5 && (
+        <p className="guidebar">
+          <Icon name="spark" size={16} /> {tr('Dette er kundens side. Varslene kom automatisk da bedriften og sjåføren gjorde jobben. Bytt tilbake til «Bedrift» i menyen for å fortsette.')}
+        </p>
+      )}
 
-      {todayJobs.map(j => {
-        const s = clientStatus(j);
-        return (
-          <section key={j.id} className="card nowcard">
-            <button className="nc-head" onClick={() => setView(j.id)}>
-              <span>
-                <span className="eyebrow">{tr('I dag')}</span>
-                <b>{trd(j.service)}</b>
-                <small className="muted">
-                  {j.address}
-                  {j.time ? ` · ${tr('kl.')} ${j.time}` : ''}
-                </small>
-              </span>
-              <span className={cx('tpill', s.tone)}>{s.label}</span>
-            </button>
-            <Tracker j={j} />
-            <p className={cx('nc-line', s.tone)}>{s.detail}</p>
-          </section>
-        );
-      })}
-
-      <div className="portal-grid">
-        <section className="card">
-          <div className="ptabs" role="tablist">
-            {TABS.filter(([k, , f]) => k !== 'no' || count(f) > 0).map(([k, l, f]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-                {tr(l)} <span>{count(f)}</span>
-              </button>
-            ))}
-          </div>
-          {list.length ? (
-            <ul className="orders">
-              {list.map(({ j, s }) => (
-                <li key={j.id}>
-                  <button className="order" onClick={() => setView(j.id)}>
-                    <span className={cx('tonebar', s.tone)} />
-                    <div className="otext">
-                      <b>{trd(j.service)}</b>
-                      <small>
-                        {j.address}
-                        {j.place ? `, ${j.place}` : ''}
-                      </small>
-                      <small className="muted">
-                        {relDay(j.date)} {j.time && j.status !== 'ferdig' ? `${tr('kl.')} ${j.time}` : ''}
-                      </small>
-                      {s.tone === 'run' && <small className="liveline">{s.detail}</small>}
-                    </div>
-                    <div className="ostat">
-                      <span className={cx('tpill', s.tone)}>{s.label}</span>
-                      {j.status === 'ferdig' && (
-                        <small className="pdfhint">
-                          <Icon name="file" size={13} /> {tr('Rapport')}
-                        </small>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="empty">{tab === 'open' ? tr('Ingen åpne bestillinger. Trykk «Ny bestilling» for å bestille.') : tr('Ingenting her ennå.')}</p>
-          )}
+      {todayJobs.length > 0 && (
+        <section className="dsec">
+          <div className="lab">{tr('I dag')}</div>
+          {todayJobs.map(j => {
+            const s = clientStatus(j);
+            return (
+              <div key={j.id} className="card nowcard">
+                <button className="nc-head" onClick={() => setView(j.id)}>
+                  <span>
+                    <b>{trd(j.service)}</b>
+                    <small>
+                      <span className={cx('nc-detail', s.tone)}>{s.detail}</span>
+                      <span className="muted">
+                        {' '}
+                        · {j.address}
+                        {j.time ? ` · ${tr('kl.')} ${j.time}` : ''}
+                      </span>
+                    </small>
+                  </span>
+                  <span className={cx('tpill', s.tone)}>{s.label}</span>
+                </button>
+                <Tracker j={j} />
+              </div>
+            );
+          })}
         </section>
+      )}
 
-        <aside className="card pfeed">
-          <div className="cardhead">
-            <h3>
-              <Icon name="bell" size={18} /> {tr('Varsler')}
-            </h3>
-            {unread > 0 && <span className="count">{tr('{n} nye', { n: unread })}</span>}
-          </div>
+      <section className="card">
+        <div className="ptabs" role="tablist">
+          {TABS.filter(([k, , f]) => k !== 'no' || count(f) > 0).map(([k, l, f]) => (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+              {tr(l)} <span>{count(f)}</span>
+            </button>
+          ))}
+          <button role="tab" aria-selected={tab === 'varsler'} onClick={() => setTab('varsler')}>
+            <Icon name="bell" size={14} /> {tr('Varsler')} {unread > 0 ? <span className="new">{tr('{n} nye', { n: unread })}</span> : <span>{feed.length}</span>}
+          </button>
+        </div>
+        {tab === 'varsler' ? (
           <div className="feedwrap">
-            <EventList events={feed.slice(0, 12)} mode="customer" showJob onOpen={setView} unreadAfter={seen} />
+            <EventList events={feed} mode="customer" showJob onOpen={setView} unreadAfter={seen} />
             <p className="note">{tr('Du får de samme varslene på {c}.', { c: channelLabel().toLowerCase() })}</p>
           </div>
-        </aside>
-      </div>
+        ) : list.length ? (
+          <ul className="orders">
+            {list.map(({ j, s }) => (
+              <li key={j.id}>
+                <button className="order" onClick={() => setView(j.id)}>
+                  <span className={cx('tonebar', s.tone)} />
+                  <div className="otext">
+                    <b>{trd(j.service)}</b>
+                    <small>
+                      {j.address}
+                      {j.place ? `, ${j.place}` : ''} · {relDay(j.date)}
+                      {j.time && j.status !== 'ferdig' ? ` ${tr('kl.')} ${j.time}` : ''}
+                    </small>
+                    {s.tone === 'run' && <small className="liveline">{s.detail}</small>}
+                  </div>
+                  <div className="ostat">
+                    <span className={cx('tpill', s.tone)}>{s.label}</span>
+                    {j.status === 'ferdig' && (
+                      <small className="pdfhint">
+                        <Icon name="file" size={13} /> {tr('Rapport')}
+                      </small>
+                    )}
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty">{tab === 'open' ? tr('Ingen åpne bestillinger. Trykk «Ny bestilling» for å bestille.') : tr('Ingenting her ennå.')}</p>
+        )}
+      </section>
 
       {(config.company.phone || config.company.email) && (
         <p className="note portalfoot">{tr('Spørsmål? Ring {c} på {p} eller send e-post til {e}.', { c: config.company.name, p: config.company.phone, e: config.company.email })}</p>
@@ -199,7 +196,7 @@ export function ClientPortal({ jobs, clientId }: { jobs: Job[]; clientId: string
           }}
         />
       )}
-    </div>
+    </Page>
   );
 }
 

@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { JobMap } from '../components/JobMap';
 import { JobForm } from '../components/JobForm';
 import { RequestDialog } from '../components/Requests';
 import { EventList } from '../components/Tracker';
-import { DocList, NotifyHint, StatusTiles } from '../components/Work';
-import { Confirm, Mark, More, StagePill } from '../components/ui';
+import { DocList, StatusTiles } from '../components/Work';
+import { Confirm, Mark, More, Page, StagePill } from '../components/ui';
 import { DriverOptions, VehicleOptions } from '../components/VehicleOptions';
 import { deleteJob, updateJob, useJobs } from '../store';
 import { docCount, docMissing } from '../lib/docs';
@@ -59,18 +59,33 @@ export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[];
   };
   const tabs: [Tab, string, number][] = [
     ['alle', 'Alle', scoped.length],
-    ['kommende', STATUS_LABEL.kommende, count('kommende')],
-    ['aktiv', STATUS_LABEL.aktiv, count('aktiv')],
-    ['ferdig', STATUS_LABEL.ferdig, count('ferdig')],
+    ['kommende', 'Nye', count('kommende')],
+    ['aktiv', 'Aktive', count('aktiv')],
+    ['ferdig', 'Ferdige', count('ferdig')],
   ];
 
+  // Esc lukker jobben
+  useEffect(() => {
+    if (!sel) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.ov') && setSel(null);
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, [sel, setSel]);
+
   return (
-    <div className={cx('kontor', s && 'has-det')}>
+    <Page
+      className="jobs"
+      title={tr('Jobber')}
+      sub={tr('Alle jobber i liste og kart. Trykk på en jobb for å se og endre den.')}
+      actions={
+        <button className="btn" onClick={() => setForm({})}>
+          <Icon name="plus" size={18} /> {tr('Ny jobb')}
+        </button>
+      }
+    >
+    <div className="card jobsplit">
       <section className="col list" aria-label={tr('Jobbliste')}>
         <div className="tools">
-          <button className="btn" onClick={() => setForm({})}>
-            <Icon name="plus" size={18} /> {tr('Ny jobb')}
-          </button>
           <div className="seg" role="tablist" aria-label={tr('Vis jobber')}>
             {tabs.map(([k, l, n]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
@@ -118,8 +133,10 @@ export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[];
         </div>
       </section>
 
+    </div>
+
       {s && (
-        <aside className="col det" aria-label={tr('Jobbdetaljer')}>
+        <aside className="drawer" role="dialog" aria-label={tr('Jobbdetaljer')}>
           <Detail key={s.id} j={s} onClose={() => setSel(null)} onEdit={() => setForm({ job: s })} onDelete={() => setConfirmDel(s)} />
         </aside>
       )}
@@ -154,7 +171,7 @@ export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[];
           }}
         />
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -217,14 +234,11 @@ function Detail({ j, onClose, onEdit, onDelete }: { j: Job; onClose: () => void;
 
       {started && (
         <section className="detsec">
-          <h4>{tr('Fremdrift')}</h4>
+          <div className="sec-title">
+            <h4>{tr('Fremdrift')}</h4>
+            {!done && <small className="muted">{tr('Oppdateres av sjåføren – du kan også trykke selv')}</small>}
+          </div>
           <StatusTiles j={j} by={OFFICE} tank={tank} />
-          {!done && (
-            <small className="note">
-              {tr('Sjåføren registrerer dette på mobilen. Trykk her for å registrere på vegne av sjåføren.')}
-            </small>
-          )}
-          {!done && <NotifyHint j={j} />}
         </section>
       )}
 

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { AddressField, JobForm } from '../components/JobForm';
-import { Confirm, Modal, More, StagePill } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { Confirm, Modal, More, Page, StagePill } from '../components/ui';
 import { deleteClient, portalUsers, saveClient, useClients } from '../store';
 import { searchAddress, type AddrHit } from '../lib/geo';
 import { toast } from '../lib/toast';
@@ -34,12 +35,18 @@ export function Clients({ jobs, openJob }: { jobs: Job[]; openJob: (id: string) 
   const c = clients.find(x => x.id === sel);
 
   return (
+    <Page
+      title={tr('Kunder')}
+      sub={tr('Kunderegisteret. Velg en kunde for å se jobbene og legge inn nye.')}
+      actions={
+        <button className="btn" onClick={() => setEdit({})}>
+          <Icon name="plus" size={18} /> {tr('Ny kunde')}
+        </button>
+      }
+    >
     <div className="kunder">
       <section className="card klist">
         <div className="tools">
-          <button className="btn" onClick={() => setEdit({})}>
-            {tr('+ Ny kunde')}
-          </button>
           <input className="sel-in" type="search" placeholder={tr('Søk …')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Søk i kunder')} />
         </div>
         {list.map(k => {
@@ -64,6 +71,7 @@ export function Clients({ jobs, openJob }: { jobs: Job[]; openJob: (id: string) 
           <p className="empty">{tr('Velg en kunde i listen.')}</p>
         )}
       </section>
+    </div>
 
       {edit && (
         <ClientForm
@@ -104,7 +112,7 @@ export function Clients({ jobs, openJob }: { jobs: Job[]; openJob: (id: string) 
           }}
         />
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -120,7 +128,7 @@ function ClientDetail({ c, jobs, onEdit, onOrder, openJob }: { c: Client; jobs: 
             {tr('Rediger')}
           </button>
           <button className="btn" onClick={onOrder}>
-            {tr('+ Ny jobb')}
+            <Icon name="plus" size={16} /> {tr('Ny jobb')}
           </button>
         </div>
       </div>

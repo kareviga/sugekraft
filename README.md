@@ -108,9 +108,9 @@ Språkvelgeren **NO | EN** står i menyen og på startsiden, og valget huskes i 
 ## Kunder og bestillinger
 
 - **Kunder** (admin): kunderegister med kontaktinfo og adresse. Herfra kan kontoret legge inn oppdrag for kunden.
-- **Kundeportalen**: kunden følger dagens jobber som en pakkesporing (Bekreftet → Planlagt → På vei →
-  Utført → Rapport klar), ser alle **varsler** de har fått, bestiller nytt, trekker tilbake bestillinger
-  som ikke er godkjent og laster ned rapporten (PDF) for utførte jobber.
+- **Kundeportalen** («Mine jobber»): kunden følger dagens jobber som en pakkesporing (Bekreftet → Planlagt →
+  På vei → Utført → Rapport klar), ser bestillingene og **varslene** i faner, bestiller nytt, trekker tilbake
+  bestillinger som ikke er godkjent og laster ned rapporten (PDF) for utførte jobber.
 - **Godkjenning**: nye bestillinger vises under «Trenger deg» på oversikten og som «Ny bestilling» under
   Jobber. Kontoret kan godta (og sette på bil og sjåfør med en gang) eller avvise med begrunnelse. Kunden får
   beskjed med en gang.
@@ -143,9 +143,18 @@ maks 1600 px og ca. 350 kB (lesbar tekst). PDF-er komprimeres også.
 
 ## Meny
 
-Menyen ligger til venstre (som i mTBM Tracker): Oversikt, så **Drift** (Jobber, Sjåfør), **Kunder**
-(Kunder, Rapporter) og **Innstillinger** (Oppsett, språk). Nederst står brukeren, Bedrift | Kunde og
-demoknappene. På mobil blir menyen en nedtrekksmeny bak menyknappen øverst til høyre.
+Menyen ligger til venstre (som i mTBM Tracker): Oversikt, Jobber, Sjåfør, Kunder og Rapporter, og under
+en strek Oppsett og språk. Nederst står brukeren, Bedrift | Kunde og «Start på nytt» / «Avslutt demo».
+På mobil blir menyen en nedtrekksmeny bak menyknappen øverst til høyre.
+
+Alle sider bruker samme ramme (`Page` i `src/components/ui.tsx`): samme bredde og marger, tittel og en
+kort forklaring øverst til venstre, og hovedknappen øverst til høyre.
+
+## Bedrift: Jobber
+
+Liste og kart i ett kort. Faner for Alle, Nye, Aktive og Ferdige, og søk når det er mange jobber.
+Trykk på en jobb for å åpne den i et panel fra høyre (nederst på mobil): plan (sjåfør og bil),
+fremdrift, dokumentasjon og loggen med kundevarsler. Esc eller × lukker panelet.
 
 ## Bedrift: Oversikt
 

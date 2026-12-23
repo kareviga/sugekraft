@@ -3,7 +3,7 @@ import { config } from '../config';
 import { Icon } from '../components/Icon';
 import { JobMap } from '../components/JobMap';
 import { DocList, StatusTiles } from '../components/Work';
-import { Avatar, More, StagePill } from '../components/ui';
+import { Avatar, More, Page, StagePill } from '../components/ui';
 import { isLive } from '../lib/mode';
 import { inTank, underway } from '../lib/steps';
 import { cx, dayOffset, driver, navUrl, preferredMapApp, relDay, vehicle } from '../lib/utils';
@@ -44,9 +44,14 @@ export function Driver({ jobs, personId, jobId, setJobId, office }: { jobs: Job[
   const me = office ? pick : personId;
   const mine = jobs.filter(j => j.driver === me);
   const j = mine.find(x => x.id === jobId);
+  const content = j ? <DriverJob j={j} mine={mine} back={() => setJobId(null)} /> : <JobList me={me} mine={mine} open={setJobId} greet={!office} />;
+  if (!office) return <div className="driver solo">{content}</div>;
   return (
-    <div className={cx('driver', !office && 'solo')}>
-      {office && !j && (
+    <Page
+      className="sjafor"
+      title={tr('Sjåfør')}
+      sub={tr('Slik ser sjåføren jobbene sine på mobilen.')}
+      actions={
         <div className="drvpick" role="group" aria-label={tr('Velg sjåfør')}>
           {config.drivers.map(d => (
             <button
@@ -59,17 +64,18 @@ export function Driver({ jobs, personId, jobId, setJobId, office }: { jobs: Job[
                 setJobId(null);
               }}
             >
-              <Avatar name={d.name} size={26} /> {d.name}
+              <Avatar name={d.name} size={26} /> {d.name.split(' ')[0]}
             </button>
           ))}
         </div>
-      )}
-      {j ? <DriverJob j={j} mine={mine} back={() => setJobId(null)} /> : <JobList me={me} mine={mine} open={setJobId} />}
-    </div>
+      }
+    >
+      <div className="driver">{content}</div>
+    </Page>
   );
 }
 
-function JobList({ me, mine, open }: { me: string; mine: Job[]; open: (id: string) => void }) {
+function JobList({ me, mine, open, greet }: { me: string; mine: Job[]; open: (id: string) => void; greet: boolean }) {
   const today = dayOffset(0);
   const d = driver(me);
   const todays = mine.filter(j => (j.status === 'aktiv' && j.date <= today) || (j.status === 'ferdig' && j.closedAt === today)).sort((a, b) => rank(a) - rank(b) || byTime(a, b));
@@ -79,16 +85,18 @@ function JobList({ me, mine, open }: { me: string; mine: Job[]; open: (id: strin
 
   return (
     <div className="pad">
-      <div className="hello">
-        <h2>{tr('Hei, {n}', { n: d?.name.split(' ')[0] ?? '' })}</h2>
-        <span className="muted cap">
-          {dateText}
-          {todays.length > 0 && ` · ${tr('{a} av {b} ferdig', { a: done, b: todays.length })}`}
-        </span>
-      </div>
+      {greet && (
+        <div className="hello">
+          <h2>{tr('Hei, {n}', { n: d?.name.split(' ')[0] ?? '' })}</h2>
+          <span className="muted cap">{dateText}</span>
+        </div>
+      )}
 
       <section className="dsec">
-        <div className="lab">{tr('I dag')}</div>
+        <div className="lab">
+          {tr('I dag')}
+          {todays.length > 0 && <span className="lab-n"> · {tr('{a} av {b} ferdig', { a: done, b: todays.length })}</span>}
+        </div>
         {todays.length ? <Rows list={todays} open={open} /> : <p className="empty">{tr('Ingen jobber i dag.')}</p>}
       </section>
 

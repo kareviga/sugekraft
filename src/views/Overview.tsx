@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { JobForm } from '../components/JobForm';
 import { RequestDialog } from '../components/Requests';
 import { EventList } from '../components/Tracker';
-import { Avatar, StagePill } from '../components/ui';
+import { Avatar, Page, StagePill } from '../components/ui';
 import { updateJob } from '../store';
 import { needsFollowUp } from '../lib/docs';
 import { todayEvents } from '../lib/events';
@@ -51,8 +51,6 @@ export function Overview({
   const finished = round.filter(j => j.status === 'ferdig' || inTank(j));
   const events = todayEvents([...jobs, ...requests]);
   const todo = requests.length + unassigned.length + lacking.length;
-  const h = new Date().getHours();
-  const hello = h < 10 ? tr('God morgen') : h < 17 ? tr('God dag') : tr('God kveld');
   const dateText = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
   /** Bilen sjåføren kjører i dag (fra en av dagens jobber), ellers bilen med samme plass i lista */
@@ -76,21 +74,22 @@ export function Overview({
   );
 
   return (
-    <div className="page overview">
-      <div className="pagehead">
-        <div>
-          <h2>{hello}</h2>
-          <span className="muted cap">
-            {dateText}
-            {round.length > 0 && ` · ${tr('{a} av {b} jobber ferdig i dag', { a: finished.length, b: round.length })}`}
-            {cubic(finished) > 0 && ` · ${tr('{m} m³ hentet', { m: num(cubic(finished)) })}`}
-          </span>
-        </div>
+    <Page
+      className="overview"
+      title={tr('Oversikt')}
+      sub={
+        <span className="cap">
+          {dateText}
+          {round.length > 0 && ` · ${tr('{a} av {b} jobber ferdig i dag', { a: finished.length, b: round.length })}`}
+          {cubic(finished) > 0 && ` · ${tr('{m} m³ hentet', { m: num(cubic(finished)) })}`}
+        </span>
+      }
+      actions={
         <button className="btn" onClick={() => setForm(true)}>
           <Icon name="plus" size={18} /> {tr('Ny jobb')}
         </button>
-      </div>
-
+      }
+    >
       <Guide go={go} />
 
       <section className="card" id="trenger">
@@ -200,12 +199,12 @@ export function Overview({
           <h3>{tr('Siste hendelser')}</h3>
           {events.some(e => e.cust) && (
             <span className="told-count">
-              <Icon name="bell" size={13} /> {tr('Kundene får beskjed automatisk')}
+              <Icon name="bell" size={13} /> {tr('= kunden fikk beskjed')}
             </span>
           )}
         </div>
         <div className="feedwrap">
-          <EventList events={more ? events : events.slice(0, FEED)} mode="office" onOpen={openJob} />
+          <EventList events={more ? events : events.slice(0, FEED)} mode="office" onOpen={openJob} compact />
           {events.length > FEED && (
             <button className="link small" onClick={() => setMore(m => !m)}>
               {more ? tr('Vis færre') : tr('Vis alle ({n})', { n: events.length })}
@@ -228,6 +227,6 @@ export function Overview({
         />
       )}
       {req && <RequestDialog r={req.j} decline={req.decline} onClose={() => setReq(null)} onAccepted={() => setReq(null)} />}
-    </div>
+    </Page>
   );
 }

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { config, type DocKey, type NotifyKey, type Vehicle } from '../config';
 import { Icon } from '../components/Icon';
-import { Avatar, Confirm, Modal } from '../components/ui';
+import { Avatar, Confirm, Modal, Page } from '../components/ui';
 import { removeVehicle, saveSettings, saveVehicle, useSettings, useVehicles } from '../store';
 import { CHANNEL_LABEL } from '../lib/events';
 import { vehicleStatus, VSTATE_LABEL } from '../lib/fleet';
@@ -49,13 +49,7 @@ export function Settings({ jobs }: { jobs: Job[] }) {
   const saved = () => toast(tr('Lagret.'));
 
   return (
-    <div className="page settings">
-      <div className="pagehead">
-        <div>
-          <h2>{tr('Oppsett')}</h2>
-          <p className="muted">{tr('Tilpass appen til måten dere jobber på. Endringene gjelder med en gang.')}</p>
-        </div>
-      </div>
+    <Page className="settings" title={tr('Oppsett')} sub={tr('Tilpass appen til måten dere jobber på. Endringene gjelder med en gang.')}>
 
       <div className="set-grid">
         <section className="card set-card">
@@ -226,7 +220,7 @@ export function Settings({ jobs }: { jobs: Job[] }) {
           }}
         />
       )}
-    </div>
+    </Page>
   );
 }
 

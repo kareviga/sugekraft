@@ -17,18 +17,31 @@ export function EventList({
   onOpen,
   showJob,
   unreadAfter,
+  compact,
 }: {
   events: JobEvent[];
   mode: 'office' | 'customer';
   onOpen?: (id: string) => void;
   showJob?: boolean;
   unreadAfter?: string;
+  /** Én linje per hendelse (oversikten): bare tid, tekst og en bjelle når kunden fikk beskjed */
+  compact?: boolean;
 }) {
   if (!events.length) return <p className="note">{mode === 'customer' ? tr('Ingen varsler ennå.') : tr('Ingenting har skjedd ennå.')}</p>;
   return (
-    <ol className={cx('feed', mode)}>
+    <ol className={cx('feed', mode, compact && 'compact')}>
       {events.map(e => {
-        const body = (
+        const body = compact ? (
+          <span className="fd-text">
+            {mode === 'customer' ? e.cust : e.text}
+            {mode === 'office' && e.cust && (
+              <span className="told" title={tr('Kunden fikk beskjed')} aria-label={tr('Kunden fikk beskjed')}>
+                {' '}
+                <Icon name="bell" size={13} />
+              </span>
+            )}
+          </span>
+        ) : (
           <>
             <span className="fd-text">{mode === 'customer' ? e.cust : e.text}</span>
             <small>

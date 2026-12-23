@@ -215,3 +215,22 @@ export function More({ title, hint, open, children }: { title: string; hint?: Re
     </details>
   );
 }
+
+/**
+ * Felles sideramme: samme bredde, marger og overskrift på alle sider.
+ * title til venstre med en kort forklaring under, knapper (actions) til høyre.
+ */
+export function Page({ title, sub, actions, className, children }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <div className={`page${className ? ` ${className}` : ''}`}>
+      <header className="page-head">
+        <div className="ph-text">
+          <h1>{title}</h1>
+          {sub && <p className="muted">{sub}</p>}
+        </div>
+        {actions && <div className="ph-actions">{actions}</div>}
+      </header>
+      {children}
+    </div>
+  );
+}

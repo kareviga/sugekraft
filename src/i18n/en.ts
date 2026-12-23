@@ -863,4 +863,17 @@ export const en: Record<string, string> = {
   'Sjåførene': 'Drivers',
   '{a} av {b} gjort': '{a} of {b} done',
   'Åpne Sjåfør og kjør en jobb': 'Open Driver and do a job',
+  // felles sideramme
+  '= kunden fikk beskjed': '= customer notified',
+  'Aktive': 'Active',
+  'Alle jobber i liste og kart. Trykk på en jobb for å se og endre den.': 'All jobs in a list and on the map. Tap a job to see and change it.',
+  'Avslutt demo': 'Exit demo',
+  'Bestill, følg jobbene og last ned rapporter.': 'Order, follow your jobs and download reports.',
+  'Dette er kundens side. Varslene kom automatisk da bedriften og sjåføren gjorde jobben. Bytt tilbake til «Bedrift» i menyen for å fortsette.': 'This is the customer\'s side. The notifications were sent automatically as the company and driver did the job. Switch back to “Company” in the menu to continue.',
+  'Ferdige': 'Done',
+  'Kunden fikk beskjed': 'Customer notified',
+  'Kunderegisteret. Velg en kunde for å se jobbene og legge inn nye.': 'Your customer register. Pick a customer to see their jobs and add new ones.',
+  'Nye': 'New',
+  'Oppdateres av sjåføren – du kan også trykke selv': 'Updated by the driver – you can also tap yourself',
+  'Slik ser sjåføren jobbene sine på mobilen.': 'This is how the driver sees their jobs on the phone.',
 };

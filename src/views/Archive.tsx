@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Lightbox, Modal, More, Thumbs } from '../components/ui';
+import { Lightbox, Modal, More, Page, Thumbs } from '../components/ui';
 import { EventList } from '../components/Tracker';
 import { docMissing } from '../lib/docs';
 import { jobEvents } from '../lib/events';
@@ -63,13 +63,7 @@ export function Archive({ jobs }: { jobs: Job[] }) {
   };
 
   return (
-    <div className="arkiv">
-      <div className="pagehead">
-        <div>
-          <h2>{tr('Rapporter')}</h2>
-          <p className="muted">{tr('Huk av utførte jobber og last ned en PDF til kunden.')}</p>
-        </div>
-      </div>
+    <Page title={tr('Rapporter')} sub={tr('Huk av utførte jobber og last ned en PDF til kunden.')}>
       <section className="card">
         <div className="afil">
           <select
@@ -179,7 +173,7 @@ export function Archive({ jobs }: { jobs: Job[] }) {
           }}
         />
       )}
-    </div>
+    </Page>
   );
 }
 

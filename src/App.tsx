@@ -27,26 +27,15 @@ import { tr, useLang } from './i18n';
  * og en sjåfør med egen innlogging ser bare sin egen dag.
  */
 
-/** Bedriftens sider, i grupper: [overskrift, [side, navn, ikon][]] */
-const GROUPS: [string, [View, string, string][]][] = [
-  ['', [['oversikt', 'Oversikt', 'grid']]],
-  [
-    'Drift',
-    [
-      ['jobber', 'Jobber', 'list'],
-      ['sjafor', 'Sjåfør', 'truck'],
-    ],
-  ],
-  [
-    'Kunder',
-    [
-      ['kunder', 'Kunder', 'users'],
-      ['rapporter', 'Rapporter', 'file'],
-    ],
-  ],
-  ['Innstillinger', [['oppsett', 'Oppsett', 'sliders']]],
+/** Bedriftens sider: [side, navn, ikon]. Oppsett står for seg selv nederst i menyen. */
+const MAIN: [View, string, string][] = [
+  ['oversikt', 'Oversikt', 'grid'],
+  ['jobber', 'Jobber', 'list'],
+  ['sjafor', 'Sjåfør', 'truck'],
+  ['kunder', 'Kunder', 'users'],
+  ['rapporter', 'Rapporter', 'file'],
 ];
-const VIEWS = GROUPS.flatMap(g => g[1]);
+const VIEWS: [View, string, string][] = [...MAIN, ['oppsett', 'Oppsett', 'sliders']];
 const fromHash = (): View => {
   const v = location.hash.replace(/^#\/?/, '');
   return VIEWS.some(([k]) => k === v) ? (v as View) : 'oversikt';
@@ -124,17 +113,13 @@ function Shell() {
   const menuBody = (
     <>
       <nav className="sb-nav" aria-label={tr('Hovedmeny')}>
-        {isAdmin &&
-          GROUPS.map(([group, items]) => (
-            <div key={group || 'top'} className="sb-group">
-              {group && <div className="sb-label">{tr(group)}</div>}
-              {items.map(([k, l, icon]) => item(k, tr(l), icon, view === k, () => go(k), k === 'oversikt' && badge > 0 ? <span className="navbadge">{badge}</span> : null))}
-            </div>
-          ))}
-        {user.role === 'client' && <div className="sb-group">{item('portal', tr('Mine jobber'), 'list', true, () => setMenu(false))}</div>}
-        {user.role === 'driver' && <div className="sb-group">{item('dag', tr('Min dag'), 'truck', true, () => setMenu(false))}</div>}
         <div className="sb-group">
-          {!isAdmin && <div className="sb-label">{tr('Innstillinger')}</div>}
+          {isAdmin && MAIN.map(([k, l, icon]) => item(k, tr(l), icon, view === k, () => go(k), k === 'oversikt' && badge > 0 ? <span className="navbadge">{badge}</span> : null))}
+          {user.role === 'client' && item('portal', tr('Mine jobber'), 'list', true, () => setMenu(false))}
+          {user.role === 'driver' && item('dag', tr('Mine jobber'), 'truck', true, () => setMenu(false))}
+        </div>
+        <div className="sb-group sb-bottom">
+          {isAdmin && item('oppsett', tr('Oppsett'), 'sliders', view === 'oppsett', () => go('oppsett'))}
           <div className="sb-item static">
             <Icon name="globe" size={18} />
             <span>{tr('Språk')}</span>
@@ -165,15 +150,14 @@ function Shell() {
                 {tr('Kunde')}
               </button>
             </div>
-            <div className="sb-buttons">
-              <button className="btn small alt" onClick={() => setConfirmReset(true)}>
-                <Icon name="refresh" size={14} /> {tr('Start på nytt')}
+            <div className="sb-links">
+              <button className="link small" onClick={() => setConfirmReset(true)} title={tr('Demo – ingenting lagres utenfor denne nettleseren.')}>
+                {tr('Start på nytt')}
               </button>
-              <button className="btn small alt" onClick={() => void logout()}>
-                <Icon name="logout" size={14} /> {tr('Avslutt')}
+              <button className="link small" onClick={() => void logout()}>
+                {tr('Avslutt demo')}
               </button>
             </div>
-            <small className="sb-demo">{tr('Demo – ingenting lagres utenfor denne nettleseren.')}</small>
           </>
         )}
       </div>
@@ -188,9 +172,6 @@ function Shell() {
           <b>{config.company.name}</b>
         </div>
         {menuBody}
-        <small className="sb-credit">
-          {tr('Drevet av')} {config.appName}
-        </small>
       </aside>
 
       <header className="mtop">

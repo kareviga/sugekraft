@@ -2,7 +2,6 @@ import { useState, type ChangeEvent } from 'react';
 import { config } from '../config';
 import { updateJob } from '../store';
 import { docItems, type DocItem } from '../lib/docs';
-import { channelLabel, notifies } from '../lib/events';
 import { PHOTO_PROFILE, shrink } from '../lib/photos';
 import { FIELD_STEPS, guessMass, inTank, needsDepot, stepLabel } from '../lib/steps';
 import { toast } from '../lib/toast';
@@ -34,16 +33,6 @@ export function nextAction(j: Job): StepKey | null {
   const k = FIELD_STEPS.find(x => !j.steps[x]);
   if (k) return k;
   return inTank(j) ? 'deponi' : null;
-}
-
-/** «Kunden får beskjed automatisk» – vises der det trykkes */
-export function NotifyHint({ j }: { j: Job }) {
-  if (!(['kjoring', 'ankommet', 'fullfort', 'ferdig'] as const).some(k => notifies(j, k))) return null;
-  return (
-    <p className="notify-hint">
-      <Icon name="bell" size={15} /> {tr('Kunden får beskjed automatisk ({c}).', { c: channelLabel() })}
-    </p>
-  );
 }
 
 /**
