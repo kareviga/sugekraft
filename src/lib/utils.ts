@@ -20,6 +20,25 @@ export const daysBetween = (a: string, b: string) => {
   const pa = a.split('-').map(Number), pb = b.split('-').map(Number);
   return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 864e5);
 };
+/** Mandagen i uka datoen ligger i (YYYY-MM-DD) */
+export const weekStart = (s: string) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return shiftDate(s, -((new Date(y, m - 1, d, 12).getDay() + 6) % 7));
+};
+/** Ukenummer (ISO 8601, som i norske kalendere) */
+export function isoWeek(s: string) {
+  const [y, m, d] = s.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const y0 = Date.UTC(t.getUTCFullYear(), 0, 1);
+  return Math.ceil(((t.getTime() - y0) / 864e5 + 1) / 7);
+}
+/** «HH:MM» → minutter etter midnatt, og tilbake */
+export const toMin = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + (m || 0);
+};
+export const fromMin = (n: number) => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 export const nice = (s: string) => {
   if (!s) return '';
   const [y, m, d] = s.split('-');

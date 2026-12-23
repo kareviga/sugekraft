@@ -12,6 +12,7 @@ import { toast } from './lib/toast';
 import { resetTour } from './lib/tour';
 import { cx } from './lib/utils';
 import { Archive } from './views/Archive';
+import { Calendar } from './views/Calendar';
 import { ClientPortal } from './views/ClientPortal';
 import { Clients } from './views/Clients';
 import { Driver, setDriverPick } from './views/Driver';
@@ -23,7 +24,7 @@ import { tr, useLang } from './i18n';
 
 /*
  * Rammen rundt appen: meny til venstre (som mTBM Tracker), nedtrekksmeny på mobil.
- * Bedriften har Oversikt, Jobber, Sjåfør, Kunder, Rapporter og Oppsett. Kunden har sin portal,
+ * Bedriften har Oversikt, Jobber, Kalender, Sjåfør, Kunder, Rapporter og Oppsett. Kunden har sin portal,
  * og en sjåfør med egen innlogging ser bare sin egen dag.
  */
 
@@ -31,6 +32,7 @@ import { tr, useLang } from './i18n';
 const MAIN: [View, string, string][] = [
   ['oversikt', 'Oversikt', 'grid'],
   ['jobber', 'Jobber', 'list'],
+  ['kalender', 'Kalender', 'calendar'],
   ['sjafor', 'Sjåfør', 'truck'],
   ['kunder', 'Kunder', 'users'],
   ['rapporter', 'Rapporter', 'file'],
@@ -198,6 +200,7 @@ function Shell() {
 
         {isAdmin && view === 'oversikt' && <Overview jobs={jobs} requests={requests} openJob={openJob} go={go} showDriver={showDriver} />}
         {isAdmin && view === 'jobber' && <Office jobs={jobs} requests={requests} sel={officeSel} setSel={setOfficeSel} />}
+        {isAdmin && view === 'kalender' && <Calendar jobs={jobs} requests={requests} />}
         {isAdmin && view === 'sjafor' && (
           <Driver
             jobs={jobs}

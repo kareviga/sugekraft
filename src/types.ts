@@ -79,7 +79,7 @@ export type JobOrder = Pick<
   'customer' | 'contact' | 'phone' | 'address' | 'place' | 'lat' | 'lon' | 'pin' | 'service' | 'ref' | 'date' | 'time' | 'car' | 'driver' | 'note' | 'urgent' | 'clientId'
 >;
 
-export type View = 'oversikt' | 'jobber' | 'sjafor' | 'kunder' | 'rapporter' | 'oppsett';
+export type View = 'oversikt' | 'jobber' | 'kalender' | 'sjafor' | 'kunder' | 'rapporter' | 'oppsett';
 
 /** Kunde i kunderegisteret */
 export interface Client {

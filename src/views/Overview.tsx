@@ -1,30 +1,33 @@
 import { useState } from 'react';
 import { config } from '../config';
+import { DayPlan } from '../components/DayPlan';
 import { Guide } from '../components/Guide';
+import { JobMap } from '../components/JobMap';
 import { Icon } from '../components/Icon';
 import { JobForm } from '../components/JobForm';
 import { RequestDialog } from '../components/Requests';
 import { EventList } from '../components/Tracker';
-import { Avatar, Page, StagePill } from '../components/ui';
+import { Page, StagePill } from '../components/ui';
 import { updateJob } from '../store';
 import { needsFollowUp } from '../lib/docs';
 import { todayEvents } from '../lib/events';
-import { inTank, stage, STAGE_LABEL, underway } from '../lib/steps';
+import { inTank } from '../lib/steps';
 import { toast } from '../lib/toast';
-import { cx, dayOffset, relDay } from '../lib/utils';
+import { cx, dayOffset, isoWeek, relDay, shiftDate, weekStart } from '../lib/utils';
 import { told } from '../lib/work';
 import type { Job, View } from '../types';
 import { locale, tr, trd } from '../i18n';
 
 /*
- * Bedrift: Oversikt – bare det viktigste, i én kolonne:
+ * Bedrift: Oversikt.
  *  1. Trenger deg – nye bestillinger, jobber uten sjåfør og ferdige jobber som mangler dokumentasjon
- *  2. Sjåførene – én linje per sjåfør med hvor de er nå (trykk for å se sjåførens jobber)
- *  3. Siste hendelser – det som har skjedd, og hvilke beskjeder kundene har fått
+ *     – og dagens jobber i kart ved siden av
+ *  2. Dagsplan – én tidslinje per sjåfør med dagens jobber og hvor sjåførene er nå
+ *  3. Siste hendelser – det som har skjedd, og hvilke beskjeder kundene har fått – og uka i tall
  */
 
 const byTime = (a: Job, b: Job) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99');
-const FEED = 4;
+const FEED = 6;
 
 export function Overview({
   jobs,
@@ -48,6 +51,7 @@ export function Overview({
   const lacking = needsFollowUp(jobs);
   const round = jobs.filter(j => (j.status === 'aktiv' && j.date <= today) || (j.status === 'ferdig' && j.closedAt === today));
   const finished = round.filter(j => j.status === 'ferdig' || inTank(j));
+  const mapJobs = [...round, ...unassigned.filter(j => j.date <= today)];
   const events = todayEvents([...jobs, ...requests]);
   const todo = requests.length + unassigned.length + lacking.length;
   const dateText = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
@@ -156,63 +160,41 @@ export function Overview({
         )}
       </section>
 
-      <div className="ov-side">
-      <section className="card">
+      <section className="card ov-map">
         <div className="cardhead">
-          <h3>{tr('Sjåførene')}</h3>
+          <h3>{tr('Kart – i dag')}</h3>
+          <button className="link small" onClick={() => go('jobber')}>
+            {tr('Alle jobber')} →
+          </button>
         </div>
-        <ul className="drvrows">
-          {config.drivers.map(d => {
-            const mine = round.filter(j => j.driver === d.id);
-            const open = mine.filter(j => j.status === 'aktiv' && !inTank(j)).sort(byTime);
-            const now = open.find(underway);
-            const done = mine.filter(j => j.status === 'ferdig' || inTank(j)).length;
-            const s = now ? stage(now) : null;
-            const since = now && (now.steps.ankommet ?? now.steps.kjoring)?.time;
-            return (
-              <li key={d.id}>
-                <button onClick={() => showDriver(d.id)}>
-                  <Avatar name={d.name} size={38} />
-                  <span className="dr-who">
-                    <b>{d.name}</b>
-                    <small className={cx(s && `is-${s}`)}>
-                      {now
-                        ? `${tr(STAGE_LABEL[s!])} · ${now.customer}${since ? ` · ${tr('siden {t}', { t: since })}` : ''}`
-                        : open.length
-                          ? `${tr('Neste')}: ${open[0].time ? `${open[0].time} ` : ''}${open[0].customer}`
-                          : mine.length
-                            ? tr('Ferdig for i dag')
-                            : tr('Ingen jobber i dag')}
-                    </small>
-                  </span>
-                  {mine.length > 0 && <span className="dr-count">{tr('{a} av {b}', { a: done, b: mine.length })}</span>}
-                  <Icon name="chevron" size={16} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section className="card">
-        <div className="cardhead">
-          <h3>{tr('Siste hendelser')}</h3>
-          {events.some(e => e.cust) && (
-            <span className="told-count">
-              <Icon name="bell" size={13} /> {tr('= kunden fikk beskjed')}
-            </span>
-          )}
-        </div>
-        <div className="feedwrap">
-          <EventList events={more ? events : events.slice(0, FEED)} mode="office" onOpen={openJob} compact />
-          {events.length > FEED && (
-            <button className="link small" onClick={() => setMore(m => !m)}>
-              {more ? tr('Vis færre') : tr('Vis alle ({n})', { n: events.length })}
-            </button>
-          )}
+        <div className="ov-mapbox">
+          <JobMap jobs={mapJobs} onSelect={openJob} fitKey="oversikt" />
         </div>
       </section>
       </div>
+
+      <DayPlan jobs={jobs} openJob={openJob} showDriver={showDriver} />
+
+      <div className="ov-cols">
+        <section className="card">
+          <div className="cardhead">
+            <h3>{tr('Siste hendelser')}</h3>
+            {events.some(e => e.cust) && (
+              <span className="told-count">
+                <Icon name="bell" size={13} /> {tr('= kunden fikk beskjed')}
+              </span>
+            )}
+          </div>
+          <div className="feedwrap">
+            <EventList events={more ? events : events.slice(0, FEED)} mode="office" onOpen={openJob} compact />
+            {events.length > FEED && (
+              <button className="link small" onClick={() => setMore(m => !m)}>
+                {more ? tr('Vis færre') : tr('Vis alle ({n})', { n: events.length })}
+              </button>
+            )}
+          </div>
+        </section>
+        <WeekCard jobs={[...jobs, ...requests]} go={go} />
       </div>
 
       {form && (
@@ -230,5 +212,62 @@ export function Overview({
       )}
       {req && <RequestDialog r={req.j} decline={req.decline} onClose={() => setReq(null)} onAccepted={() => setReq(null)} />}
     </Page>
+  );
+}
+
+/** Uka med antall jobber per dag (ferdige, planlagte/pågående og nye). Trykk for å åpne kalenderen. */
+function WeekCard({ jobs, go }: { jobs: Job[]; go: (v: View) => void }) {
+  const today = dayOffset(0);
+  const start = weekStart(today);
+  const days = Array.from({ length: 7 }, (_, i) => shiftDate(start, i));
+  const data = days.map(d => {
+    const js = jobs.filter(j => j.date === d);
+    return {
+      d,
+      done: js.filter(j => j.status === 'ferdig').length,
+      active: js.filter(j => j.status === 'aktiv').length,
+      fresh: js.filter(j => j.status === 'kommende').length,
+    };
+  });
+  const max = Math.max(1, ...data.map(x => x.done + x.active + x.fresh));
+  const wd = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '');
+  return (
+    <section className="card weekcard">
+      <div className="cardhead">
+        <h3>{tr('Uke {n}', { n: isoWeek(start) })}</h3>
+        <button className="link small" onClick={() => go('kalender')}>
+          {tr('Åpne kalender')} →
+        </button>
+      </div>
+      <div className="wk-bars">
+        {data.map(x => {
+          const n = x.done + x.active + x.fresh;
+          return (
+            <button key={x.d} className={cx('wk-day', x.d === today && 'today')} onClick={() => go('kalender')} title={tr('{n} jobber', { n })}>
+              <span className="wk-n">{n || ''}</span>
+              <span className="wk-col">
+                <span className="wk-bar" style={{ height: `${Math.round((n / max) * 120)}px` }}>
+                  <i className="done" style={{ flexGrow: x.done }} />
+                  <i className="active" style={{ flexGrow: x.active }} />
+                  <i className="fresh" style={{ flexGrow: x.fresh }} />
+                </span>
+              </span>
+              <span className="wk-label cap">{wd(x.d)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="wk-legend" aria-hidden="true">
+        <span>
+          <i className="done" /> {tr('Ferdig')}
+        </span>
+        <span>
+          <i className="active" /> {tr('Planlagt eller pågår')}
+        </span>
+        <span>
+          <i className="fresh" /> {tr('Ny')}
+        </span>
+      </div>
+    </section>
   );
 }

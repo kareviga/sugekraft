@@ -37,9 +37,8 @@ export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[];
   const [tab, setTab] = useState<Tab>('alle');
   const [mode, setMode] = useState<'liste' | 'kart'>('liste');
   const [q, setQ] = useState('');
-  const [form, setForm] = useState<{ job?: Job } | null>(null);
+  const [creating, setCreating] = useState(false);
   const [fly, setFly] = useState(0);
-  const [confirmDel, setConfirmDel] = useState<Job | null>(null);
 
   const today = dayOffset(0);
   const ql = q.trim().toLowerCase();
@@ -71,14 +70,6 @@ export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[];
     tab === 'alle'
       ? (['kommende', 'aktiv', 'ferdig'] as Status[]).map(st => [st, list.filter(j => j.status === st)] as [Status, Job[]]).filter(g => g[1].length > 0)
       : [[null, list]];
-
-  // Esc lukker jobben
-  useEffect(() => {
-    if (!sel) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.ov') && setSel(null);
-    document.addEventListener('keydown', k);
-    return () => document.removeEventListener('keydown', k);
-  }, [sel, setSel]);
 
   const when = (j: Job) => (j.status === 'ferdig' ? relDay(j.date) : `${relDay(j.date)}${j.time && !underway(j) ? ` ${tr('kl.')} ${j.time}` : ''}`);
   const notes = (j: Job) => {
@@ -116,7 +107,7 @@ export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[];
           <button className="btn alt" onClick={() => setMode(m => (m === 'liste' ? 'kart' : 'liste'))}>
             <Icon name={mode === 'liste' ? 'map' : 'list'} size={17} /> {mode === 'liste' ? tr('Vis i kart') : tr('Vis liste')}
           </button>
-          <button className="btn" onClick={() => setForm({})}>
+          <button className="btn" onClick={() => setCreating(true)}>
             <Icon name="plus" size={18} /> {tr('Ny jobb')}
           </button>
         </>
@@ -211,43 +202,70 @@ export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[];
         </div>
       )}
 
-      {s && (
-        <aside className="drawer" role="dialog" aria-label={tr('Jobbdetaljer')}>
-          <Detail key={s.id} j={s} onClose={() => setSel(null)} onEdit={() => setForm({ job: s })} onDelete={() => setConfirmDel(s)} />
-        </aside>
-      )}
-
-      {form && (
+      {s && <JobPanel j={s} onClose={() => setSel(null)} />}
+      {creating && (
         <JobForm
-          job={form.job}
-          onClose={() => setForm(null)}
+          onClose={() => setCreating(false)}
           onSaved={j => {
-            setForm(null);
+            setCreating(false);
             setTab('alle');
             pick(j.id, true);
-            toast(
-              j.driver
-                ? tr('{id} er lagret – {d}. Oppdraget er aktivt.', { id: j.no, d: `${driver(j.driver)?.name}${j.car ? ` / ${vehicleName(j.car)}` : ''}` })
-                : tr('{id} er lagret som ny bestilling (ingen sjåfør ennå).', { id: j.no }),
-            );
-          }}
-        />
-      )}
-      {confirmDel && (
-        <Confirm
-          title={tr('Slette {id}?', { id: confirmDel.no })}
-          text={tr('Jobben for {c} {d} slettes.', { c: confirmDel.customer, d: nice(confirmDel.date) })}
-          ok="Slett jobb"
-          danger
-          onClose={() => setConfirmDel(null)}
-          onOk={() => {
-            deleteJob(confirmDel.id);
-            setSel(null);
-            toast(tr('{id} er slettet.', { id: confirmDel.no }));
+            savedToast(j);
           }}
         />
       )}
     </Page>
+  );
+}
+
+/** Bekreftelse når en jobb er lagret fra skjemaet */
+export function savedToast(j: Job) {
+  toast(
+    j.driver
+      ? tr('{id} er lagret – {d}. Oppdraget er aktivt.', { id: j.no, d: `${driver(j.driver)?.name}${j.car ? ` / ${vehicleName(j.car)}` : ''}` })
+      : tr('{id} er lagret som ny bestilling (ingen sjåfør ennå).', { id: j.no }),
+  );
+}
+
+/** Jobben i et panel fra høyre (nederst på mobil). Brukes av Jobber og Kalender. Esc eller × lukker. */
+export function JobPanel({ j, onClose }: { j: Job; onClose: () => void }) {
+  const [edit, setEdit] = useState(false);
+  const [del, setDel] = useState(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.ov') && onClose();
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <>
+      <aside className="drawer" role="dialog" aria-label={tr('Jobbdetaljer')}>
+        <Detail key={j.id} j={j} onClose={onClose} onEdit={() => setEdit(true)} onDelete={() => setDel(true)} />
+      </aside>
+      {edit && (
+        <JobForm
+          job={j}
+          onClose={() => setEdit(false)}
+          onSaved={x => {
+            setEdit(false);
+            savedToast(x);
+          }}
+        />
+      )}
+      {del && (
+        <Confirm
+          title={tr('Slette {id}?', { id: j.no })}
+          text={tr('Jobben for {c} {d} slettes.', { c: j.customer, d: nice(j.date) })}
+          ok="Slett jobb"
+          danger
+          onClose={() => setDel(false)}
+          onOk={() => {
+            deleteJob(j.id);
+            onClose();
+            toast(tr('{id} er slettet.', { id: j.no }));
+          }}
+        />
+      )}
+    </>
   );
 }
 

@@ -82,7 +82,7 @@ Demo-innlogginger (settes i `config.ts` under `users`):
 
 | Brukernavn | Rolle | Ser |
 |---|---|---|
-| `kontorbruker` | Bedrift | Alt: Oversikt, Jobber, Sjåfør, Kunder, Rapporter, Oppsett |
+| `kontorbruker` | Bedrift | Alt: Oversikt, Jobber, Kalender, Sjåfør, Kunder, Rapporter, Oppsett |
 | `sjåførbruker` | Sjåfør | Bare sin egen dag (koblet til sjåfør via `driverId`) |
 | `kundebruker` | Kunde | Kundeportalen for sin kunde (koblet via `clientId`) |
 
@@ -143,7 +143,7 @@ maks 1600 px og ca. 350 kB (lesbar tekst). PDF-er komprimeres også.
 
 ## Meny
 
-Menyen ligger til venstre (som i mTBM Tracker): Oversikt, Jobber, Sjåfør, Kunder og Rapporter, og under
+Menyen ligger til venstre (som i mTBM Tracker): Oversikt, Jobber, Kalender, Sjåfør, Kunder og Rapporter, og under
 en strek Oppsett og språk. Nederst står brukeren, Bedrift | Kunde og «Start på nytt» / «Avslutt demo».
 På mobil blir menyen en nedtrekksmeny bak menyknappen øverst til høyre.
 
@@ -160,14 +160,21 @@ fremdrift, dokumentasjon og loggen med kundevarsler. Esc eller × lukker panelet
 
 ## Bedrift: Oversikt
 
-Bare det viktigste, i én kolonne:
-
 - **Kom i gang** (demo): én linje med neste oppgave i guiden og «Vis meg».
 - **Trenger deg**: nye bestillinger (Godta / Avvis), jobber uten sjåfør (fordel med ett trykk på navnet –
   bilen hentes fra sjåførens andre jobber i dag) og ferdige jobber som mangler dokumentasjon (Fyll ut).
-- **Sjåførene**: én linje per sjåfør med hvor de er nå og hvor mange jobber som er ferdige.
-  Trykk på en sjåfør for å se sjåførens jobber.
+- **Kart – i dag**: dagens jobber i kart. Trykk på en nål for å åpne jobben.
+- **Dagsplan**: én tidslinje per sjåfør med dagens jobber som blokker (planlagt, på vei / på stedet,
+  i tanken, ferdig) og en strek for «nå». Trykk på en jobb for å åpne den, eller på sjåføren for å se
+  sjåførens jobber. På mobil vises bare sjåførene med hvor de er nå.
 - **Siste hendelser**: de siste hendelsene og om kunden fikk beskjed. «Vis alle» viser hele dagen.
+- **Uke**: antall jobber per dag denne uka (ferdige, planlagte/pågående og nye). Trykk for å åpne kalenderen.
+
+## Bedrift: Kalender
+
+Ukeplan med én rad per sjåfør (og «Ikke fordelt» øverst når det finnes slike jobber) og én kolonne per dag.
+Bla mellom ukene med ‹ og ›, eller gå tilbake til «Denne uken». Trykk på en jobb for å åpne den i samme
+panel som under Jobber. På mobil vises uka som en liste per dag.
 
 ## Sjåfør
 
@@ -229,9 +236,10 @@ src/lib/auth.ts        demo-innlogging og roller
 src/i18n/              språk: tr()/trd() og engelsk ordbok (en.ts)
 src/views/Clients.tsx  kunderegister (admin)
 src/views/ClientPortal.tsx  kundeportal
-src/views/             Oversikt (Overview), Jobber (Office), Sjåfør (Driver), Kunder, Rapporter (Archive), Oppsett (Settings), Kundeportal
+src/views/             Oversikt (Overview), Jobber (Office), Kalender (Calendar), Sjåfør (Driver), Kunder, Rapporter (Archive), Oppsett (Settings), Kundeportal
 src/components/Work.tsx     fremdrift, dokumentasjon og levering (brukes av sjåfør og kontor)
 src/components/Tracker.tsx  kundens sporing og loggen
+src/components/DayPlan.tsx  dagsplanen på oversikten
 src/components/        kart (Leaflet + Kartverket), jobbskjema, dialoger
 ```
 
