@@ -11,7 +11,7 @@ import { needsFollowUp } from '../lib/docs';
 import { todayEvents } from '../lib/events';
 import { inTank, stage, STAGE_LABEL, underway } from '../lib/steps';
 import { toast } from '../lib/toast';
-import { cx, dayOffset, isNoMass, num, relDay } from '../lib/utils';
+import { cx, dayOffset, relDay } from '../lib/utils';
 import { told } from '../lib/work';
 import type { Job, View } from '../types';
 import { locale, tr, trd } from '../i18n';
@@ -24,7 +24,6 @@ import { locale, tr, trd } from '../i18n';
  */
 
 const byTime = (a: Job, b: Job) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99');
-const cubic = (list: Job[]) => list.reduce((a, j) => a + (j.unit === 'm³' && !isNoMass(j) ? +j.amount || 0 : 0), 0);
 const FEED = 4;
 
 export function Overview({
@@ -81,7 +80,6 @@ export function Overview({
         <span className="cap">
           {dateText}
           {round.length > 0 && ` · ${tr('{a} av {b} jobber ferdig i dag', { a: finished.length, b: round.length })}`}
-          {cubic(finished) > 0 && ` · ${tr('{m} m³ hentet', { m: num(cubic(finished)) })}`}
         </span>
       }
       actions={
