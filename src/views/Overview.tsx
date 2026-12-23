@@ -90,6 +90,7 @@ export function Overview({
     >
       <Guide go={go} />
 
+      <div className="ov-cols">
       <section className="card" id="trenger">
         <div className="cardhead">
           <h3>{tr('Trenger deg')}</h3>
@@ -155,6 +156,7 @@ export function Overview({
         )}
       </section>
 
+      <div className="ov-side">
       <section className="card">
         <div className="cardhead">
           <h3>{tr('Sjåførene')}</h3>
@@ -210,6 +212,8 @@ export function Overview({
           )}
         </div>
       </section>
+      </div>
+      </div>
 
       {form && (
         <JobForm

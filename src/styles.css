@@ -82,7 +82,7 @@ main { overflow: auto; min-height: 0; position: relative; }
 .mtop, .mmenu-ov { display: none; }
 
 /* ---------- sider og kort ---------- */
-.page { width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px 40px 48px; display: flex; flex-direction: column; gap: 20px; }
+.page { width: 100%; max-width: 1560px; margin: 0 auto; padding: 28px 36px 44px; display: flex; flex-direction: column; gap: 20px; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 20px; flex-wrap: wrap; }
 .ph-text { min-width: 0; }
 .page-head h1 { font-size: 26px; line-height: 1.2; }
@@ -208,6 +208,8 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; 
 .guidebar { margin: 0; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); color: #1d5fbf; font-size: 14px; font-weight: 500; }
 
 /* ---------- oversikt ---------- */
+.ov-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ov-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .feedwrap { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
 .told-count { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: #1d5fbf; background: #e0edfc; padding: 2px 9px; border-radius: 999px; margin-left: auto; }
 .allgood { margin: 0; padding: 16px 18px; color: var(--ferdig); font-weight: 600; display: flex; align-items: center; gap: 8px; }
@@ -406,7 +408,8 @@ button.fd-body:hover .fd-text { color: var(--primary); }
 .flow { display: contents; }
 .nextbar { order: 99; position: sticky; bottom: 0; margin: 0 -16px -28px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); z-index: 5; }
 .locmap { height: 200px; display: flex; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
-.page .driver { margin: 0; max-width: 680px; }
+.page .driver { margin: 0; max-width: none; }
+.page .driver .jobpage { max-width: 860px; }
 .page .driver .pad { padding: 0; }
 .page .nextbar { margin: 0; bottom: 16px; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-up); background: color-mix(in srgb, var(--panel) 92%, transparent); }
 
@@ -433,7 +436,7 @@ th input, td input { width: 17px; height: 17px; accent-color: var(--primary); cu
 .pdfbar .btn.alt { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.3); }
 
 /* ---------- oppsett ---------- */
-.set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; align-items: start; }
+.set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .set-card { overflow: hidden; }
 .set-card .cardhead { align-items: flex-start; }
 .set-card .cardhead small { display: block; margin-top: 2px; line-height: 1.4; }
@@ -599,6 +602,12 @@ th input, td input { width: 17px; height: 17px; accent-color: var(--primary); cu
 }
 @media (max-width: 1100px) {
   .kunder { grid-template-columns: 1fr; }
+}
+@media (max-width: 1300px) {
+  .ov-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 1000px) {
+  .set-grid { grid-template-columns: 1fr; }
 }
 
 /* ---------- mobil: nedtrekksmeny ---------- */

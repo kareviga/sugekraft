@@ -142,7 +142,7 @@ function DriverJob({ j, mine, back }: { j: Job; mine: Job[]; back: () => void })
   const by = driver(j.driver)?.name || j.driverName || tr('Sjåfør');
 
   return (
-    <div className="pad">
+    <div className="pad jobpage">
       <button className="back" onClick={back}>
         ‹ {tr('Alle jobber')}
       </button>
