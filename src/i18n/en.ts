@@ -876,4 +876,8 @@ export const en: Record<string, string> = {
   'Nye': 'New',
   'Oppdateres av sjåføren – du kan også trykke selv': 'Updated by the driver – you can also tap yourself',
   'Slik ser sjåføren jobbene sine på mobilen.': 'This is how the driver sees their jobs on the phone.',
+  // jobber: liste som standard
+  'Alle jobber. Trykk på en jobb for å se og endre den.': 'All jobs. Tap a job to see and change it.',
+  'Ferdige siste 30 dager': 'Done in the last 30 days',
+  'Vis liste': 'Show list',
 };

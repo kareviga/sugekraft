@@ -19,20 +19,23 @@ import { STATUS_LABEL, type Job, type Status } from '../types';
 import { tr, trd } from '../i18n';
 
 /*
- * Bedrift: Jobber. Liste og kart til venstre, jobben til høyre:
- * plan (sjåfør og bil), fremdrift, dokumentasjon og loggen med kundevarsler.
- * Kontoret kan registrere fremdrift og fylle ut dokumentasjon på vegne av sjåføren.
+ * Bedrift: Jobber. Standard er en oversiktlig liste (kunde, oppdrag, når, sjåfør, status),
+ * gruppert i Nye, Aktive og Ferdige. «Vis i kart» viser listen og kartet side om side.
+ * Trykk på en jobb for å åpne den i et panel: plan (sjåfør og bil), fremdrift, dokumentasjon
+ * og loggen med kundevarsler. Kontoret kan registrere fremdrift og fylle ut på vegne av sjåføren.
  */
 
 const ORDER: Record<Status, number> = { kommende: 0, aktiv: 1, ferdig: 2 };
 /** Ferdige jobber vises i listen så lenge – eldre finnes under Rapporter */
 const DONE_DAYS = 30;
 type Tab = 'alle' | Status;
+const GROUP: Record<Status, string> = { kommende: 'Nye', aktiv: 'Aktive', ferdig: 'Ferdige siste 30 dager' };
 
 export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[]; requests: Job[]; sel: string | null; setSel: (id: string | null) => void }) {
   // bestillinger fra kundeportalen vises som «Ny bestilling» sammen med jobbene
   const jobs = useMemo(() => [...baseJobs, ...requests], [baseJobs, requests]);
   const [tab, setTab] = useState<Tab>('alle');
+  const [mode, setMode] = useState<'liste' | 'kart'>('liste');
   const [q, setQ] = useState('');
   const [form, setForm] = useState<{ job?: Job } | null>(null);
   const [fly, setFly] = useState(0);
@@ -63,6 +66,11 @@ export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[];
     ['aktiv', 'Aktive', count('aktiv')],
     ['ferdig', 'Ferdige', count('ferdig')],
   ];
+  /** Under «Alle» grupperes listen: Nye, Aktive, Ferdige */
+  const groups: [Status | null, Job[]][] =
+    tab === 'alle'
+      ? (['kommende', 'aktiv', 'ferdig'] as Status[]).map(st => [st, list.filter(j => j.status === st)] as [Status, Job[]]).filter(g => g[1].length > 0)
+      : [[null, list]];
 
   // Esc lukker jobben
   useEffect(() => {
@@ -72,68 +80,136 @@ export function Office({ jobs: baseJobs, requests, sel, setSel }: { jobs: Job[];
     return () => document.removeEventListener('keydown', k);
   }, [sel, setSel]);
 
+  const when = (j: Job) => (j.status === 'ferdig' ? relDay(j.date) : `${relDay(j.date)}${j.time && !underway(j) ? ` ${tr('kl.')} ${j.time}` : ''}`);
+  const notes = (j: Job) => {
+    const miss = j.status === 'ferdig' ? docMissing(j).length : 0;
+    return (
+      <>
+        {j.request === 'venter' && <small className="reqline">{tr('Fra kunden – trykk for å godta')}</small>}
+        {miss > 0 && <small className="missline">{tr('Mangler {n} i dokumentasjonen', { n: miss })}</small>}
+      </>
+    );
+  };
+  const hast = (j: Job) => j.urgent && j.status !== 'ferdig' && <span className="hast">{tr('HAST')}</span>;
+
+  const tools = (
+    <div className="tools">
+      <div className="seg" role="tablist" aria-label={tr('Vis jobber')}>
+        {tabs.map(([k, l, n]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+            {tr(l)} <span>{n}</span>
+          </button>
+        ))}
+      </div>
+      {jobs.length > 8 && <input className="sel-in" type="search" placeholder={tr('Søk …')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Søk i jobber')} />}
+    </div>
+  );
+  const empty = <p className="empty">{tab === 'ferdig' ? tr('Ingen ferdige jobber siste 30 dager. Eldre jobber finner du under Rapporter.') : tr('Ingen jobber her.')}</p>;
+
   return (
     <Page
       className="jobs"
       title={tr('Jobber')}
-      sub={tr('Alle jobber i liste og kart. Trykk på en jobb for å se og endre den.')}
+      sub={tr('Alle jobber. Trykk på en jobb for å se og endre den.')}
       actions={
-        <button className="btn" onClick={() => setForm({})}>
-          <Icon name="plus" size={18} /> {tr('Ny jobb')}
-        </button>
+        <>
+          <button className="btn alt" onClick={() => setMode(m => (m === 'liste' ? 'kart' : 'liste'))}>
+            <Icon name={mode === 'liste' ? 'map' : 'list'} size={17} /> {mode === 'liste' ? tr('Vis i kart') : tr('Vis liste')}
+          </button>
+          <button className="btn" onClick={() => setForm({})}>
+            <Icon name="plus" size={18} /> {tr('Ny jobb')}
+          </button>
+        </>
       }
     >
-    <div className="card jobsplit">
-      <section className="col list" aria-label={tr('Jobbliste')}>
-        <div className="tools">
-          <div className="seg" role="tablist" aria-label={tr('Vis jobber')}>
-            {tabs.map(([k, l, n]) => (
-              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-                {tr(l)} <span>{n}</span>
-              </button>
-            ))}
-          </div>
-          {jobs.length > 8 && <input className="sel-in" type="search" placeholder={tr('Søk …')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Søk i jobber')} />}
-        </div>
-        {list.length ? (
-          list.map(j => {
-            const miss = j.status === 'ferdig' ? docMissing(j).length : 0;
-            return (
-              <button key={j.id} className={cx('row', j.status, j.request === 'venter' && 'req', j.id === sel && 'sel')} onClick={() => pick(j.id, true)}>
-                <span className="top">
-                  <span>
-                    {j.urgent && j.status !== 'ferdig' && <span className="hast">{tr('HAST')}</span>}
-                    {j.customer}
-                  </span>
-                  <StagePill j={j} />
+      {mode === 'liste' ? (
+        <section className="card jtable" aria-label={tr('Jobbliste')}>
+          {tools}
+          {list.length ? (
+            <>
+              <div className="jt-head" aria-hidden="true">
+                <span>{tr('Kunde')}</span>
+                <span>{tr('Oppdrag')}</span>
+                <span>{tr('Når')}</span>
+                <span>{tr('Sjåfør')}</span>
+                <span>{tr('Status')}</span>
+                <span />
+              </div>
+              {groups.map(([st, rows]) => (
+                <div key={st ?? 'alle'} className="jt-group">
+                  {st && (
+                    <div className="jt-gtitle">
+                      {tr(GROUP[st])} <span>{rows.length}</span>
+                    </div>
+                  )}
+                  {rows.map(j => (
+                    <button key={j.id} className={cx('jt-row', j.request === 'venter' && 'req', j.id === sel && 'sel')} onClick={() => pick(j.id, false)}>
+                      <span className="jt-kunde">
+                        <b>
+                          {hast(j)}
+                          {j.customer}
+                        </b>
+                        <small className="jt-addr">
+                          {j.address}
+                          {j.place ? `, ${j.place}` : ''}
+                        </small>
+                        <small className="jt-mob">
+                          {trd(j.service)} · {when(j)}
+                          {jobDriverName(j) ? ` · ${jobDriverName(j)}` : ''}
+                        </small>
+                        {notes(j)}
+                      </span>
+                      <span className="jt-cell">{trd(j.service)}</span>
+                      <span className="jt-cell">{when(j)}</span>
+                      <span className="jt-cell">{jobDriverName(j) || <span className="muted">–</span>}</span>
+                      <span className="jt-status">
+                        <StagePill j={j} />
+                      </span>
+                      <Icon name="chevron" size={16} />
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </>
+          ) : (
+            empty
+          )}
+        </section>
+      ) : (
+        <div className="card jobsplit">
+          <section className="col list" aria-label={tr('Jobbliste')}>
+            {tools}
+            {list.length
+              ? list.map(j => (
+                  <button key={j.id} className={cx('row', j.status, j.request === 'venter' && 'req', j.id === sel && 'sel')} onClick={() => pick(j.id, true)}>
+                    <span className="top">
+                      <span>
+                        {hast(j)}
+                        {j.customer}
+                      </span>
+                      <StagePill j={j} />
+                    </span>
+                    <small>
+                      {trd(j.service)} · {when(j)}
+                      {j.status === 'aktiv' && driver(j.driver) ? ` · ${driver(j.driver)!.name}` : ''}
+                    </small>
+                    {notes(j)}
+                  </button>
+                ))
+              : empty}
+          </section>
+          <section className="mapwrap" aria-label={tr('Kart')}>
+            <JobMap jobs={list} selectedId={sel} onSelect={id => pick(id, false)} fitKey={tab} flyKey={fly} />
+            <div className="legend" aria-hidden="true">
+              {(Object.keys(STATUS_LABEL) as Status[]).map(k => (
+                <span key={k}>
+                  <Mark status={k} /> {tr(STATUS_LABEL[k])}
                 </span>
-                <small>
-                  {trd(j.service)} · {relDay(j.date)}
-                  {j.time && j.status !== 'ferdig' && !underway(j) ? ` ${tr('kl.')} ${j.time}` : ''}
-                  {j.status === 'aktiv' && driver(j.driver) ? ` · ${driver(j.driver)!.name}` : ''}
-                </small>
-                {j.request === 'venter' && <small className="reqline">{tr('Fra kunden – trykk for å godta')}</small>}
-                {miss > 0 && <small className="missline">{tr('Mangler {n} i dokumentasjonen', { n: miss })}</small>}
-              </button>
-            );
-          })
-        ) : (
-          <p className="empty">{tab === 'ferdig' ? tr('Ingen ferdige jobber siste 30 dager. Eldre jobber finner du under Rapporter.') : tr('Ingen jobber her.')}</p>
-        )}
-      </section>
-
-      <section className="mapwrap" aria-label={tr('Kart')}>
-        <JobMap jobs={list} selectedId={sel} onSelect={id => pick(id, false)} fitKey={tab} flyKey={fly} />
-        <div className="legend" aria-hidden="true">
-          {(Object.keys(STATUS_LABEL) as Status[]).map(k => (
-            <span key={k}>
-              <Mark status={k} /> {tr(STATUS_LABEL[k])}
-            </span>
-          ))}
+              ))}
+            </div>
+          </section>
         </div>
-      </section>
-
-    </div>
+      )}
 
       {s && (
         <aside className="drawer" role="dialog" aria-label={tr('Jobbdetaljer')}>

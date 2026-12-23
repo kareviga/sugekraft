@@ -152,7 +152,9 @@ kort forklaring øverst til venstre, og hovedknappen øverst til høyre.
 
 ## Bedrift: Jobber
 
-Liste og kart i ett kort. Faner for Alle, Nye, Aktive og Ferdige, og søk når det er mange jobber.
+Standard er en oversiktlig liste med kunde, oppdrag, når, sjåfør og status, gruppert i Nye, Aktive og
+Ferdige (faner for hver, og søk når det er mange jobber). **Vis i kart** viser listen og kartet side om
+side (på mobil bare kartet), og **Vis liste** går tilbake.
 Trykk på en jobb for å åpne den i et panel fra høyre (nederst på mobil): plan (sjåfør og bil),
 fremdrift, dokumentasjon og loggen med kundevarsler. Esc eller × lukker panelet.
 
